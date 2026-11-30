@@ -134,7 +134,18 @@
         return winners.some(winner => participantKey(winner.username) === participantKey(item.username));
     }
     function availableParticipants() {
-        return eligible.filter(item => !isCurrentWinner(item) && !excludedWinners.has(participantKey(item.username)));
+        return eligible.filter(item => {
+            const commentText = String(item.text || '')
+                .toLocaleLowerCase('id-ID')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            const hasFullClubName = commentText.includes('ps barito putera');
+
+            return hasFullClubName
+                && !isCurrentWinner(item)
+                && !excludedWinners.has(participantKey(item.username));
+        });
     }
     function formatCommentDate(value) {
         if (!value) return 'Waktu tidak tersedia';

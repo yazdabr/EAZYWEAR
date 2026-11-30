@@ -50,7 +50,7 @@ class StadiumPosController extends Controller
                 'variants.inventory',
                 'images',
             ])
-            ->orderBy('name')
+            ->orderedForShop()
             ->get();
 
         $stockProducts = Product::query()
@@ -62,7 +62,7 @@ class StadiumPosController extends Controller
                 'variants.color',
                 'variants.inventory',
             ])
-            ->orderBy('name')
+            ->orderedForShop()
             ->get();
 
         $this->sortVariantsBySize($products);

@@ -51,7 +51,7 @@ class BoothPosController extends Controller
                 'variants.inventory',
                 'images',
             ])
-            ->orderBy('name')
+            ->orderedForShop()
             ->get();
 
         $stockProducts = Product::query()
@@ -63,7 +63,7 @@ class BoothPosController extends Controller
                 'variants.color',
                 'variants.inventory',
             ])
-            ->orderBy('name')
+            ->orderedForShop()
             ->get();
 
         $this->sortVariantsBySize($products);

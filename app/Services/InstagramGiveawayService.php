@@ -121,12 +121,27 @@ class InstagramGiveawayService
                     $appendComment($reply, 'reply');
                 }
 
-                // Ambil halaman replies berikutnya jika tersedia.
-                $replyNextUrl = data_get($comment, 'replies.paging.next');
+                // Ambil halaman replies berikutnya menggunakan cursor.
+                $replyAfter = data_get($comment, 'replies.paging.cursors.after');
+                $hasMoreReplies = !empty(data_get($comment, 'replies.paging.next'))
+                    && !empty($replyAfter);
 
-                while ($replyNextUrl && count($comments) < 50000) {
-                    $replyResponse = $this->request($replyNextUrl);
+                $replyPage = 0;
+
+                while ($hasMoreReplies && count($comments) < 50000 && $replyPage < 100) {
+                    $replyPage++;
                     $replyPages++;
+
+                    $replyResponse = $this->request(
+                        $this->baseUrl . '/' . $comment['id'] . '/replies',
+                        [
+                            'fields' => 'id,text,username,timestamp',
+                            'limit' => 100,
+                            'access_token' => $token,
+                            'after' => $replyAfter,
+                        ],
+                        'comment_replies_page_' . $replyPage
+                    );
 
                     $nextReplies = $replyResponse['data'] ?? [];
                     $rawReplies += count($nextReplies);
@@ -135,7 +150,10 @@ class InstagramGiveawayService
                         $appendComment($reply, 'reply');
                     }
 
-                    $replyNextUrl = $replyResponse['paging']['next'] ?? null;
+                    $replyAfter = data_get($replyResponse, 'paging.cursors.after');
+
+                    $hasMoreReplies = !empty(data_get($replyResponse, 'paging.next'))
+                        && !empty($replyAfter);
                 }
             }
 
@@ -282,10 +300,32 @@ class InstagramGiveawayService
     private function normalizePermalink(string $url): string
     {
         $parts = parse_url(trim($url));
-        if (!is_array($parts) || !in_array(strtolower($parts['host'] ?? ''), ['instagram.com', 'www.instagram.com', 'm.instagram.com'], true)) {
-            throw ValidationException::withMessages(['post_url' => 'Masukkan link postingan Instagram yang valid.']);
+
+        if (
+            !is_array($parts) ||
+            !in_array(
+                strtolower($parts['host'] ?? ''),
+                ['instagram.com', 'www.instagram.com', 'm.instagram.com'],
+                true
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'post_url' => 'Masukkan link postingan Instagram yang valid.',
+            ]);
         }
 
-        return 'https://www.instagram.com' . rtrim($parts['path'] ?? '/', '/') . '/';
+        $path = $parts['path'] ?? '';
+
+        if (!preg_match('~/(p|reel|tv)/([^/?#]+)/?~i', $path, $matches)) {
+            throw ValidationException::withMessages([
+                'post_url' => 'Link postingan Instagram tidak valid.',
+            ]);
+        }
+
+        return 'https://www.instagram.com/'
+            . strtolower($matches[1])
+            . '/'
+            . $matches[2]
+            . '/';
     }
 }

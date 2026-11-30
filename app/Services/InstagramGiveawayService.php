@@ -191,35 +191,89 @@ class InstagramGiveawayService
     private function findMediaId(string $userId, string $token, string $target): ?string
     {
         $url = $this->baseUrl . '/' . $userId . '/media';
+
         $params = [
             'fields' => 'id,permalink',
             'limit' => 100,
             'access_token' => $token,
         ];
 
+        $page = 0;
+        $maxPages = 100;
+
         do {
-            $response = $this->request($url, $params);
+            $page++;
+
+            $response = $this->request(
+                $url,
+                $params,
+                'find_media_page_' . $page
+            );
+
             foreach ($response['data'] ?? [] as $media) {
-                if (!empty($media['permalink']) && $this->normalizePermalink($media['permalink']) === $target) {
+                if (
+                    !empty($media['permalink']) &&
+                    $this->normalizePermalink($media['permalink']) === $target
+                ) {
                     return $media['id'] ?? null;
                 }
             }
-            $url = $response['paging']['next'] ?? null;
-            $params = [];
-        } while ($url);
+
+            $after = data_get($response, 'paging.cursors.after');
+            $hasNext = !empty($response['paging']['next']) && !empty($after);
+
+            if ($hasNext && $page < $maxPages) {
+                $params = [
+                    'fields' => 'id,permalink',
+                    'limit' => 100,
+                    'access_token' => $token,
+                    'after' => $after,
+                ];
+            } else {
+                $hasNext = false;
+            }
+        } while ($hasNext);
 
         return null;
     }
 
-    private function request(string $url, array $params = []): array
-    {
-        $response = Http::acceptJson()->timeout(45)->get($url, $params);
+    private function request(
+        string $url,
+        array $params = [],
+        string $operation = 'instagram_graph_request'
+    ): array {
+        $response = Http::acceptJson()
+            ->timeout(45)
+            ->get($url, $params);
+
         $data = $response->json();
 
         if (!$response->successful()) {
-            $message = data_get($data, 'error.message', 'Permintaan ke Instagram Graph API gagal.');
+            $errorDetails = [
+                'operation' => $operation,
+                'http_status' => $response->status(),
+                'endpoint' => parse_url($url, PHP_URL_PATH),
+                'parameter_names' => array_keys($params),
+                'graph_error_code' => data_get($data, 'error.code'),
+                'graph_error_subcode' => data_get($data, 'error.error_subcode'),
+                'graph_error_type' => data_get($data, 'error.type'),
+                'graph_error_message' => data_get($data, 'error.message'),
+                'fbtrace_id' => data_get($data, 'error.fbtrace_id'),
+            ];
+
+            Log::error('Instagram Graph API request failed', $errorDetails);
+
+            $message = data_get(
+                $data,
+                'error.message',
+                'Permintaan ke Instagram Graph API gagal.'
+            );
+
             $code = data_get($data, 'error.code');
-            throw new RuntimeException($message . ($code ? ' (kode ' . $code . ')' : ''));
+
+            throw new RuntimeException(
+                $message . ($code ? ' (kode ' . $code . ')' : '')
+            );
         }
 
         return is_array($data) ? $data : [];

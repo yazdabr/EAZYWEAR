@@ -206,13 +206,14 @@
         $('draw-button').disabled = drawing || remaining.length === 0 || winners.length >= 3;
         $('winner-progress').textContent = winners.length + ' / 3';
         $('draw-button').textContent = winners.length >= 3 ? 'UNDIAN SELESAI' : winners.length ? 'UNDI PEMENANG BERIKUTNYA' : 'UNDI PEMENANG';
-        $('draw-hint').textContent = winners.length >= 3
-            ? 'Tiga pemenang sudah terpilih.'
-            : remaining.length
-                ? remaining.length + ' peserta masih tersedia.'
-                : eligible.length
-                    ? 'Tidak ada peserta tersisa untuk diundi.'
-                    : 'Peserta belum tersedia.';
+        $('draw-hint').textContent =
+            winners.length >= 3
+                ? 'Tiga pemenang sudah terpilih.'
+                : remaining.length
+                    ? ''
+                    : eligible.length
+                        ? 'Tidak ada peserta tersisa untuk diundi.'
+                        : 'Peserta belum tersedia.';
     }
     function renderHistory() {
         $('winner-history').innerHTML = winners.length ? winners.map((winner, index) =>

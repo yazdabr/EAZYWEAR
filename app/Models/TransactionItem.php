@@ -27,6 +27,7 @@ class TransactionItem extends Model
         'longsleeve_price',
         'is_patch',
         'patch_price',
+        'nns_price',
     ];
 
     protected $casts = [
@@ -40,6 +41,7 @@ class TransactionItem extends Model
         'longsleeve_price' => 'integer',
         'is_patch' => 'boolean',
         'patch_price' => 'integer',
+        'nns_price' => 'integer',
     ];
 
     public function transaction(): BelongsTo

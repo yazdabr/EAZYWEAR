@@ -100,7 +100,23 @@ $currentStatus = $statusMap[$latestHistory?->status ?? $transaction->status ?? '
 
             <div class="space-y-3 sm:space-y-4">
                 @forelse($transaction->items as $item)
-                    @php $product = $item->productVariant?->product; @endphp
+                    @php
+                        $product = $item->productVariant?->product;
+                        $customName = mb_strtoupper(trim((string) $item->custom_name), 'UTF-8');
+                        $isNns = $customName === 'NNS';
+                        $nnsPrice = $isNns ? (int) ($item->nns_price ?? 0) : 0;
+
+                        if ($isNns && $nnsPrice <= 0) {
+                            // Fallback untuk transaksi lama sebelum kolom nns_price tersedia.
+                            $nnsPrice = max(
+                                0,
+                                (float) $item->price
+                                    - (float) ($item->productVariant?->price ?? 0)
+                                    - (float) $item->longsleeve_price
+                                    - (float) $item->patch_price
+                            );
+                        }
+                    @endphp
                     <div class="flex items-start sm:items-center gap-3 sm:gap-4 rounded-xl sm:rounded-2xl bg-slate-50 p-3 sm:p-4">
                         <div class="h-12 w-12 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-lg sm:rounded-xl bg-slate-200">
                             @if($product?->images?->first())
@@ -120,14 +136,23 @@ $currentStatus = $statusMap[$latestHistory?->status ?? $transaction->status ?? '
                                 <span class="font-bold text-[#AE7C18]">{{ $item->productVariant?->size?->name ?? '-' }}</span>
                             </p>
 
-                            @if($item->custom_name)
+                            @if($isNns)
+                                <p class="mt-1 text-xs sm:text-sm">
+                                    <span class="font-semibold text-slate-900">NNS</span>
+                                    @if($nnsPrice > 0)
+                                        <span class="font-semibold text-[#AE7C18]">
+                                            (+ Rp {{ number_format($nnsPrice, 0, ',', '.') }})
+                                        </span>
+                                    @endif
+                                </p>
+                            @elseif($item->custom_name)
                                 <p class="mt-0.5 text-xs sm:text-sm">
                                     <span class="font-semibold text-slate-900">Nama:</span>
                                     <span class="font-bold uppercase text-[#AE7C18]">{{ mb_strtoupper($item->custom_name, 'UTF-8') }}</span>
                                 </p>
                             @endif
 
-                            @if($item->custom_number)
+                            @if($item->custom_number && ! $isNns)
                                 <p class="mt-0.5 text-xs sm:text-sm">
                                     <span class="font-semibold text-slate-900">Nomor:</span>
                                     <span class="font-bold text-[#AE7C18]">{{ $item->custom_number }}</span>

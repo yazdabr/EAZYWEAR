@@ -310,15 +310,15 @@
                                             @endif
                                         </div>
                                         <p class="mt-3 text-xs text-slate-500">
-                                            {{ $item->qty }} x Rp{{ number_format(max(0, (float) $item->price - (float) $item->longsleeve_price - (float) $item->patch_price - (in_array(mb_strtoupper(trim((string) $item->custom_name), 'UTF-8'), ['NNS', 'NNS HISTORIS'], true) ? 150000 : 0)), 0, ',', '.') }}
+                                            {{ $item->qty }} x Rp{{ number_format($basePrice, 0, ',', '.') }}
                                             @if ((float) $item->longsleeve_price > 0)
                                                 + Rp{{ number_format((float) $item->longsleeve_price, 0, ',', '.') }} lengan panjang
                                             @endif
                                             @if ((float) $item->patch_price > 0)
                                                 + Rp{{ number_format((float) $item->patch_price, 0, ',', '.') }} Patch
                                             @endif
-                                            @if (mb_strtoupper(trim((string) $item->custom_name), 'UTF-8') === 'NNS HISTORIS' || mb_strtoupper(trim((string) $item->custom_name), 'UTF-8') === 'NNS')
-                                                + Rp150.000 NNS
+                                            @if ($nnsPrice > 0)
+                                                + Rp{{ number_format($nnsPrice, 0, ',', '.') }} NNS
                                             @endif
                                         </p>
                                     </div>

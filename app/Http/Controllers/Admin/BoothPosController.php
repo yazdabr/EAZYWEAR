@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Transaction;
 use App\Services\InventoryStockService;
+use App\Services\PosAddonPricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -114,7 +115,8 @@ class BoothPosController extends Controller
 
     public function store(
         Request $request,
-        InventoryStockService $stockService
+        InventoryStockService $stockService,
+        PosAddonPricingService $addonPricing
     ): JsonResponse {
         $validated = $request->validate([
             'payment_method' => ['required', 'in:CASH,TRANSFER,QRIS'],
@@ -127,11 +129,14 @@ class BoothPosController extends Controller
                 'exists:product_variants,id',
             ],
             'items.*.qty' => ['required', 'integer', 'min:1'],
+            'items.*.is_patch' => ['sometimes', 'boolean'],
+            'items.*.is_nns' => ['sometimes', 'boolean'],
         ]);
 
         $transaction = DB::transaction(function () use (
             $validated,
-            $stockService
+            $stockService,
+            $addonPricing
         ) {
             $requestedItems = collect($validated['items'])
                 ->keyBy(fn ($item) => (int) $item['id']);
@@ -191,7 +196,14 @@ class BoothPosController extends Controller
                     ]);
                 }
 
-                $price = (float) $variant->price;
+                $addons = $addonPricing->resolve(
+                    $variant->product,
+                    $requestedItem
+                );
+
+                $price = (float) $variant->price
+                    + $addons['patch_price']
+                    + $addons['nns_price'];
 
                 if ($price < 0) {
                     throw ValidationException::withMessages([
@@ -208,12 +220,13 @@ class BoothPosController extends Controller
                     'price' => $price,
                     'subtotal' => $lineSubtotal,
                     'weight' => (int) ($variant->weight ?? 0),
-                    'custom_name' => null,
+                    'custom_name' => $addons['custom_name'],
                     'custom_number' => null,
                     'is_longsleeve' => false,
                     'longsleeve_price' => 0,
-                    'is_patch' => false,
-                    'patch_price' => 0,
+                    'is_patch' => $addons['patch'],
+                    'patch_price' => $addons['patch_price'],
+                    'nns_price' => $addons['nns_price'],
                 ];
             }
 

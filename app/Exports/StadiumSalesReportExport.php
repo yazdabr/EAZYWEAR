@@ -55,6 +55,7 @@ class StadiumSalesReportExport implements
             'Nomor Custom',
             'Patch',
             'Longsleeve',
+            'NNS (Total)',
             'Total',
         ];
     }
@@ -75,19 +76,20 @@ class StadiumSalesReportExport implements
             $row['custom_number'],
             $row['patch'],
             $row['longsleeve'],
+            $row['nns_total'],
             $row['total'],
         ];
     }
 
     public function styles(Worksheet $sheet): array
     {
-        $sheet->getStyle('A1:N' . $sheet->getHighestRow())
+        $sheet->getStyle('A1:O' . $sheet->getHighestRow())
             ->getAlignment()
             ->setHorizontal('center')
             ->setVertical('center')
             ->setWrapText(true);
 
-        $sheet->getStyle('A1:N1')->applyFromArray([
+        $sheet->getStyle('A1:O1')->applyFromArray([
             'font' => [
                 'bold' => true,
                 'color' => [
@@ -103,7 +105,7 @@ class StadiumSalesReportExport implements
         ]);
 
         $sheet->freezePane('A2');
-        $sheet->setAutoFilter('A1:N1');
+        $sheet->setAutoFilter('A1:O1');
 
         return [];
     }
@@ -114,6 +116,7 @@ class StadiumSalesReportExport implements
             'A' => NumberFormat::FORMAT_NUMBER,
             'I' => NumberFormat::FORMAT_NUMBER,
             'N' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+            'O' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
         ];
     }
 
@@ -138,7 +141,7 @@ class StadiumSalesReportExport implements
                     }
 
                     if ($endRow > $startRow) {
-                        foreach (['A', 'B', 'C', 'D', 'E', 'F', 'N'] as $column) {
+                        foreach (['A', 'B', 'C', 'D', 'E', 'F', 'O'] as $column) {
                             $sheet->mergeCells(
                                 "{$column}{$startRow}:{$column}{$endRow}"
                             );
@@ -254,6 +257,35 @@ class StadiumSalesReportExport implements
                     'longsleeve' => $item
                         ? ((bool) $item->is_longsleeve ? 'Ya' : 'Tidak')
                         : '-',
+                    'nns_total' => (function () use ($item, $variant) {
+                        if (! $item) {
+                            return 0;
+                        }
+
+                        $customName = mb_strtoupper(
+                            trim((string) $item->custom_name),
+                            'UTF-8'
+                        );
+
+                        if (! in_array($customName, ['NNS', 'NNS HISTORIS'], true)) {
+                            return 0;
+                        }
+
+                        $unitNnsPrice = (int) ($item->nns_price ?? 0);
+
+                        if ($unitNnsPrice <= 0) {
+                            // Fallback transaksi lama.
+                            $unitNnsPrice = max(
+                                0,
+                                (int) $item->price
+                                    - (int) ($variant?->price ?? 0)
+                                    - (int) $item->longsleeve_price
+                                    - (int) $item->patch_price
+                            );
+                        }
+
+                        return $unitNnsPrice * (int) ($item->qty ?? 0);
+                    })(),
                     'total' => $firstItem
                         ? (float) $transaction->total
                         : null,

@@ -227,6 +227,21 @@
                             @php
                                 $variant = $item->productVariant;
                                 $product = $variant?->product;
+                                $customName = mb_strtoupper(trim((string) $item->custom_name), 'UTF-8');
+                                $isNns = in_array($customName, ['NNS', 'NNS HISTORIS'], true);
+
+                                $nnsPrice = $isNns ? (int) ($item->nns_price ?? 0) : 0;
+
+                                if ($isNns && $nnsPrice <= 0) {
+                                    // Fallback untuk transaksi lama sebelum kolom nns_price tersedia.
+                                    $nnsPrice = max(
+                                        0,
+                                        (float) $item->price
+                                            - (float) ($variant?->price ?? 0)
+                                            - (float) $item->longsleeve_price
+                                            - (float) $item->patch_price
+                                    );
+                                }
                             @endphp
                             <tr>
                                 <td class="px-2 py-1">
@@ -234,7 +249,9 @@
                                         {{ $product?->name ?? '-' }}
                                     </p>
                                     <div class="flex flex-wrap gap-x-2 text-[9.5px] text-slate-700 font-medium">
-                                        @if($item->custom_name)
+                                        @if($isNns)
+                                            <span class="text-slate-900 font-semibold">NNS (+{{ number_format($nnsPrice, 0, ',', '.') }})</span>
+                                        @elseif($item->custom_name)
                                             <span class="text-slate-900 font-semibold">Nama: {{ mb_strtoupper($item->custom_name, 'UTF-8') }}</span>
                                         @endif
                                         @if($item->custom_number)

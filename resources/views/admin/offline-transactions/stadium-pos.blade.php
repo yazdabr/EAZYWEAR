@@ -64,7 +64,7 @@
                 // (ukuran dasar lalu ukuran LS setelah ukuran dasarnya).
                 $readyVariants = $product->variants;
 
-                $variantOptions = $readyVariants->map(function ($variant) {
+                $variantOptions = $readyVariants->map(function ($variant) use ($product) {
                     return [
                         'id' => (int) $variant->id,
                         'sku' => (string) ($variant->sku ?? ''),
@@ -80,6 +80,10 @@
                         ),
                         'price' => (float) ($variant->price ?? 0),
                         'stock' => (int) ($variant->inventory->stock ?? 0),
+                        'patch_enabled' => (bool) $product->patch_enabled,
+                        'patch_price' => (int) $product->patch_price,
+                        'nns_enabled' => (bool) $product->customization_enabled,
+                        'nns_price' => (int) $product->customization_price,
                     ];
                 })->values();
 
@@ -102,6 +106,9 @@
                             }
                         }"
                         x-show="matchesProduct(@js($product->name), @js($product->product_code ?? ''))"
+                        data-product-id="{{ $product->id }}"
+                        data-patch-enabled="{{ $product->patch_enabled ? '1' : '0' }}"
+                        data-nns-enabled="{{ $product->customization_enabled ? '1' : '0' }}"
                         class="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-amber-200 hover:shadow-md sm:p-4"
                     >
                         <div>
@@ -175,7 +182,11 @@
                                     size: selected.size,
                                     color: selected.color,
                                     price: selected.price,
-                                    stock: selected.stock
+                                    stock: selected.stock,
+                                    patch_enabled: selected.patch_enabled,
+                                    patch_price: selected.patch_price,
+                                    nns_enabled: selected.nns_enabled,
+                                    nns_price: selected.nns_price
                                 })"
                                 class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-600 py-2.5 text-xs font-bold text-white transition hover:bg-amber-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 sm:text-sm"
                             >
@@ -308,7 +319,29 @@
                         <div class="min-w-0 flex-1">
                             <p class="font-bold text-xs text-slate-800 break-words" x-text="item.name"></p>
                             <p class="text-[11px] text-slate-500 mt-0.5" x-text="item.color + ' &#183; Ukuran ' + item.size"></p>
-                            <p class="text-xs font-bold text-slate-900 mt-1.5" x-text="money(item.price * item.qty)"></p>
+                            <p class="text-xs font-bold text-slate-900 mt-1.5" x-text="money(lineSubtotal(item))"></p>
+
+                        <div class="mt-2 space-y-1.5" x-show="item.patch_enabled || item.nns_enabled">
+                            <template x-if="item.patch_enabled">
+                                <label class="flex cursor-pointer flex-col gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-amber-300">
+                                    <span class="flex items-center gap-2">
+                                        <input type="checkbox" x-model="item.is_patch" class="h-3.5 w-3.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+                                        <span>Tambah Patch</span>
+                                    </span>
+                                    <span class="pl-[22px] text-amber-700" x-text="'+ ' + money(item.patch_price)"></span>
+                                </label>
+                            </template>
+
+                            <template x-if="item.nns_enabled">
+                                <label class="flex cursor-pointer flex-col gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-amber-300">
+                                    <span class="flex items-center gap-2">
+                                        <input type="checkbox" x-model="item.is_nns" class="h-3.5 w-3.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+                                        <span>Tambah NNS</span>
+                                    </span>
+                                    <span class="pl-[22px] text-amber-700" x-text="'+ ' + money(item.nns_price)"></span>
+                                </label>
+                            </template>
+                        </div>
                         </div>
 
                         <div class="flex items-center gap-2 shrink-0">
@@ -793,8 +826,16 @@
                 this.stockMessage = '';
             },
 
+            lineSubtotal(item) {
+                const unitPrice = Number(item.price) || 0;
+                const patchPrice = item.is_patch ? Number(item.patch_price) || 0 : 0;
+                const nnsPrice = item.is_nns ? Number(item.nns_price) || 0 : 0;
+
+                return (unitPrice + patchPrice + nnsPrice) * (Number(item.qty) || 0);
+            },
+
             get subtotal() {
-                return this.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+                return this.cart.reduce((sum, item) => sum + this.lineSubtotal(item), 0);
             },
 
             get appliedDiscount() {
@@ -839,6 +880,12 @@
                         ...product,
                         price: Number(product.price) || 0,
                         stock: Number(product.stock) || 0,
+                        patch_enabled: Boolean(product.patch_enabled),
+                        patch_price: Number(product.patch_price) || 0,
+                        nns_enabled: Boolean(product.nns_enabled),
+                        nns_price: Number(product.nns_price) || 0,
+                        is_patch: false,
+                        is_nns: false,
                         qty: 1
                     });
                 }
@@ -1009,7 +1056,9 @@
                             discount: Number(this.discount) || 0,
                             items: this.cart.map(item => ({
                                 id: Number(item.id),
-                                qty: Number(item.qty)
+                                qty: Number(item.qty),
+                                is_patch: Boolean(item.is_patch),
+                                is_nns: Boolean(item.is_nns)
                             }))
                         })
                     });

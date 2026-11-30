@@ -20,8 +20,8 @@
                         <input
                             id="comment-filter"
                             type="text"
-                            value="1-1"
-                            placeholder="Contoh: 1-1"
+                            value="2-0"
+                            placeholder="Contoh: 2-0"
                             class="h-[46px] w-full rounded-xl border border-slate-300 px-4 text-sm outline-none focus:border-[#C4902C] focus:ring-2 focus:ring-amber-100"
                         >
                         <p class="mt-1.5 text-xs text-slate-400">

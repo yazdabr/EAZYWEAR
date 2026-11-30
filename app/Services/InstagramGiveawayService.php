@@ -35,6 +35,7 @@ class InstagramGiveawayService
         }
 
         $comments = [];
+        $seenCommentIds = [];
 
         $rawMainComments = 0;
         $rawReplies = 0;
@@ -43,17 +44,32 @@ class InstagramGiveawayService
         $missingUsername = 0;
         $emptyText = 0;
         $excludedComments = 0;
+        $duplicateComments = 0;
         $mainPages = 0;
         $replyPages = 0;
 
         $appendComment = function (array $item, string $type) use (
             &$comments,
+            &$seenCommentIds,
             &$importedMainComments,
             &$importedReplies,
             &$missingUsername,
             &$emptyText,
-            &$excludedComments
+            &$excludedComments,
+            &$duplicateComments
         ) {
+            $id = (string) ($item['id'] ?? '');
+
+            // Hindari komentar yang sama masuk lebih dari satu kali.
+            if ($id !== '') {
+                if (isset($seenCommentIds[$id])) {
+                    $duplicateComments++;
+                    return;
+                }
+
+                $seenCommentIds[$id] = true;
+            }
+
             $username = $item['username']
                 ?? $item['from']['username']
                 ?? null;
@@ -79,7 +95,7 @@ class InstagramGiveawayService
             $comments[] = [
                 'username' => ltrim($username, '@'),
                 'text' => $text,
-                'id' => $item['id'] ?? null,
+                'id' => $id !== '' ? $id : null,
                 'created_at' => $item['timestamp'] ?? null,
                 'comment_type' => $type,
             ];
@@ -91,7 +107,9 @@ class InstagramGiveawayService
             }
         };
 
-        $url = $this->baseUrl . '/' . $mediaId . '/comments';
+        // Gunakan ordered_comments agar komentar utama yang sebelumnya
+        // tidak ditemukan oleh endpoint /comments tetap dapat diambil.
+        $url = $this->baseUrl . '/' . $mediaId . '/ordered_comments';
 
         $params = [
             'fields' => 'id,text,username,timestamp,replies{id,text,username,timestamp}',
@@ -102,7 +120,7 @@ class InstagramGiveawayService
         $hasNext = true;
         $stopReason = 'unknown';
 
-        while ($hasNext && count($comments) < 50000) {
+        while ($hasNext && count($comments) < 50000 && $mainPages < 1000) {
             $response = $this->request($url, $params);
             $mainPages++;
 
@@ -110,10 +128,9 @@ class InstagramGiveawayService
             $rawMainComments += count($pageData);
 
             foreach ($pageData as $comment) {
-
                 $appendComment($comment, 'main');
 
-                // Replies halaman pertama yang ikut dalam field expansion.
+                // Ambil balasan dari halaman pertama field expansion.
                 $replyData = data_get($comment, 'replies.data', []);
                 $rawReplies += count($replyData);
 
@@ -121,14 +138,19 @@ class InstagramGiveawayService
                     $appendComment($reply, 'reply');
                 }
 
-                // Ambil halaman replies berikutnya menggunakan cursor.
+                // Ambil halaman lanjutan balasan jika tersedia.
                 $replyAfter = data_get($comment, 'replies.paging.cursors.after');
+
                 $hasMoreReplies = !empty(data_get($comment, 'replies.paging.next'))
                     && !empty($replyAfter);
 
                 $replyPage = 0;
 
-                while ($hasMoreReplies && count($comments) < 50000 && $replyPage < 100) {
+                while (
+                    $hasMoreReplies
+                    && count($comments) < 50000
+                    && $replyPage < 100
+                ) {
                     $replyPage++;
                     $replyPages++;
 
@@ -150,15 +172,22 @@ class InstagramGiveawayService
                         $appendComment($reply, 'reply');
                     }
 
-                    $replyAfter = data_get($replyResponse, 'paging.cursors.after');
+                    $replyAfter = data_get(
+                        $replyResponse,
+                        'paging.cursors.after'
+                    );
 
-                    $hasMoreReplies = !empty(data_get($replyResponse, 'paging.next'))
-                        && !empty($replyAfter);
+                    $hasMoreReplies = !empty(
+                        data_get($replyResponse, 'paging.next')
+                    ) && !empty($replyAfter);
                 }
             }
 
+            // Pagination komentar utama menggunakan cursor.
             $after = $response['paging']['cursors']['after'] ?? null;
-            $hasNext = !empty($response['paging']['next']) && !empty($after);
+
+            $hasNext = !empty($response['paging']['next'])
+                && !empty($after);
 
             if ($hasNext) {
                 $params = [
@@ -176,6 +205,8 @@ class InstagramGiveawayService
 
         if (count($comments) >= 50000) {
             $stopReason = 'safety_limit_reached';
+        } elseif ($mainPages >= 1000 && $hasNext) {
+            $stopReason = 'main_page_limit_reached';
         }
 
         $summary = [
@@ -186,6 +217,7 @@ class InstagramGiveawayService
             'imported_main_comments' => $importedMainComments,
             'imported_replies' => $importedReplies,
             'total_imported' => count($comments),
+            'duplicate_comments' => $duplicateComments,
             'missing_username' => $missingUsername,
             'empty_text' => $emptyText,
             'excluded_comments' => $excludedComments,

@@ -58,7 +58,7 @@
                         ? 'bg-[#C4902C] text-white shadow-md'
                         : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
                     <x-heroicon-o-shopping-cart class="h-5 w-5 shrink-0"/>
-                    <span>Kasir</span>
+                    <span>Kasir Eazywear</span>
                 </a>
 
                 <a href="{{ route('admin.kasir-stadion') }}"
@@ -529,7 +529,7 @@
                         : 'text-gray-400 hover:bg-white/5 hover:text-white' }}"
                 >
                     <x-heroicon-o-banknotes class="h-5 w-5 shrink-0"/>
-                    <span>Penjualan Kasir</span>
+                    <span>Penjualan Kasir Eazywear</span>
                 </a>
 
                 {{-- Laporan Penjualan Offline --}}

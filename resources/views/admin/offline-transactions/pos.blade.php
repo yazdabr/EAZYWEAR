@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Kasir Booth')
-@section('page-title', 'Kasir Booth')
+@section('title', 'Kasir Eazywear')
+@section('page-title', 'Kasir Eazywear')
 
 @section('content')
 <div x-data="boothPos()">
@@ -10,7 +10,7 @@
         {{-- Header --}}
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-xl font-bold text-slate-800 sm:text-2xl">Kasir Booth</h1>
+                <h1 class="text-xl font-bold text-slate-800 sm:text-2xl">Kasir Eazywear</h1>
                 <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">Pilih produk dan ukuran untuk bertransaksi.</p>
             </div>
 

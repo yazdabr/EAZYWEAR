@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Laporan Penjualan Kasir')
-@section('page-title', 'Laporan Penjualan Kasir')
+@section('title', 'Laporan Penjualan Kasir Eazywear')
+@section('page-title', 'Laporan Penjualan Kasir Eazywear')
 
 @section('content')
 <div class="space-y-4 sm:space-y-6">
@@ -14,10 +14,10 @@
 
             <div>
                 <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl md:text-3xl">
-                    Laporan Penjualan Kasir
+                    Laporan Penjualan Kasir Eazywear
                 </h1>
                 <p class="mt-0.5 text-xs text-slate-500 sm:mt-1 sm:text-sm">
-                    Analisis kinerja penjualan dan pendapatan dari transaksi Kasir.
+                    Analisis kinerja penjualan dan pendapatan dari transaksi Kasir Eazywear.
                 </p>
             </div>
 

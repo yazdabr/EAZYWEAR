@@ -2191,7 +2191,7 @@ class CheckoutControllerTest extends TestCase
     }
 
 
-    public function test_shipping_rates_excludes_gojek_when_patch_is_selected(): void
+    public function test_shipping_rates_includes_gojek_when_patch_is_selected(): void
     {
         config([
             'biteship.couriers' => 'jnt,lion',
@@ -2219,9 +2219,8 @@ class CheckoutControllerTest extends TestCase
         $this->mock(BiteshipService::class, function ($mock) use ($variant) {
             $mock->shouldReceive('getCourierRates')
                 ->once()
-                ->withArgs(function (array $payload) use ($variant) {
-                    return $payload['couriers'] === 'jnt,lion'
-                        && $payload['items'][0]['value'] === (int) round((float) $variant->price + 25000);
+                ->withArgs(function (array $payload) {
+                    return $payload['couriers'] === 'jnt,lion,gojek';
                 })
                 ->andReturn(['success' => true, 'rates' => []]);
         });

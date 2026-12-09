@@ -247,7 +247,6 @@ class CheckoutController extends Controller
                     if (
                         $variant->product->availability !== 'ready'
                         || $hasCustomization
-                        || $isPatch
                     ) {
                         $allowGojek = false;
                     }
@@ -782,8 +781,7 @@ class CheckoutController extends Controller
                             && $rateItems->every(function ($item) {
                                 return ($item['group_type'] ?? null) === 'ready'
                                     && trim((string) ($item['custom_name'] ?? '')) === ''
-                                    && trim((string) ($item['custom_number'] ?? '')) === ''
-                                    && ! (bool) ($item['is_patch'] ?? false);
+                                    && trim((string) ($item['custom_number'] ?? '')) === '';
                             })
                         );
 

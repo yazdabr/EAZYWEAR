@@ -79,8 +79,12 @@
 
                     <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
                         <div class="mb-4">
-                            <h2 class="text-base font-bold text-slate-900 sm:text-lg">Alamat Pengiriman</h2>
-                            <p class="mt-1 text-[11px] leading-4 text-gray-500 sm:text-xs">Pastikan alamat ditulis dengan lengkap dan benar.</p>
+                            <h2 class="text-base font-bold text-slate-900 sm:text-lg">
+                                Alamat Pengiriman
+                            </h2>
+                            <p class="mt-1 text-[11px] leading-4 text-gray-500 sm:text-xs">
+                                Pastikan klik <span class="text-amber-700 font-semibold">"Gunakan Lokasi Saya"</span> dan isi alamat lengkap untuk menampilkan kurir dan biaya pengiriman.
+                            </p>
                         </div>
 
                         <div class="space-y-4">

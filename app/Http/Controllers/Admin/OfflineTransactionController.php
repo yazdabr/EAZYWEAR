@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Illuminate\Http\Request;
 
 class OfflineTransactionController extends Controller
@@ -63,6 +64,14 @@ class OfflineTransactionController extends Controller
                 ->whereIn('status', Transaction::SALES_REPORT_STATUSES)
                 ->sum('total'),
             'completed_orders' => (clone $summaryQuery)->where('status', 'PAID')->count(),
+            'total_items_sold' => (int) TransactionItem::query()
+                ->whereIn(
+                    'transaction_id',
+                    (clone $summaryQuery)
+                        ->where('status', 'PAID')
+                        ->select('transactions.id')
+                )
+                ->sum('qty'),
         ];
 
         $currentMonth = now()->startOfMonth();

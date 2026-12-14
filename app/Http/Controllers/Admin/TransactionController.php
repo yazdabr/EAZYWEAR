@@ -49,9 +49,7 @@ class TransactionController extends Controller
         $hiddenStatuses = $user?->hidden_transaction_statuses ?? [];
 
         $query = Transaction::with(['customer', 'items.productVariant.product.images', 'items.productVariant.size', 'items.productVariant.color']);
-        $query->where(function ($q) {
-            $q->whereNull('source')->orWhere('source', 'Website');
-        });
+        $query->websiteSource();
 
         if ($hiddenStatuses !== []) {
             $query->whereNotIn('status', $hiddenStatuses);
@@ -242,12 +240,12 @@ class TransactionController extends Controller
         $totalRevenue = (clone $summaryQuery)
             ->whereIn('status', Transaction::SALES_REPORT_STATUSES)
             ->sum('total');
-        $completedOrders = (clone $summaryQuery)->where('status', Transaction::ORDER_COMPLETED)->count();
+        $completedOrders = (clone $summaryQuery)->completed()->count();
         $totalItemsSold = (int) TransactionItem::query()
             ->whereIn(
                 'transaction_id',
                 (clone $summaryQuery)
-                    ->where('status', Transaction::ORDER_COMPLETED)
+                    ->completed()
                     ->select('transactions.id')
             )
             ->sum('qty');

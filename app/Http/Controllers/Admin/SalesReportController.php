@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exports\SalesReportExport;
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
@@ -39,9 +40,7 @@ class SalesReportController extends Controller
             'items.productVariant.size',
             'items.productVariant.color',
         ])->whereIn('status', Transaction::SALES_REPORT_STATUSES)
-        ->where(function ($q) {
-            $q->whereNull('source')->orWhere('source', 'Website');
-        })
+        ->websiteSource()
         ->whereNotIn('invoice_number', [
             'INV-20261008-OHJ6PG',
             'INV-20261013-MBXNU0',
@@ -62,9 +61,7 @@ class SalesReportController extends Controller
         $totalRevenue = (float) $transactions->sum('total');
         $totalTransactions = $transactions->count();
 
-        $totalProductsSold = (int) $transactions
-            ->flatMap(fn ($transaction) => $transaction->items)
-            ->sum('qty');
+        $totalProductsSold = $this->completedProductsSold($startDate, $endDate);
 
         $averageOrderValue = $totalTransactions > 0
             ? $totalRevenue / $totalTransactions
@@ -83,9 +80,7 @@ class SalesReportController extends Controller
 
             $previousTransactions = Transaction::whereIn('status', Transaction::SALES_REPORT_STATUSES)
                 ->whereBetween('transaction_date', [$previousStart, $previousEnd])
-                ->where(function ($q) {
-                    $q->whereNull('source')->orWhere('source', 'Website');
-                })
+                ->websiteSource()
                 ->whereNotIn('invoice_number', [
                     'INV-20261008-OHJ6PG',
                     'INV-20261013-MBXNU0',
@@ -96,9 +91,7 @@ class SalesReportController extends Controller
             $previousRevenue = (float) $previousTransactions->sum('total');
             $previousTransactionCount = $previousTransactions->count();
 
-            $previousProductsSold = (int) $previousTransactions
-                ->flatMap(fn ($transaction) => $transaction->items)
-                ->sum('qty');
+            $previousProductsSold = $this->completedProductsSold($previousStart, $previousEnd);
 
             $previousAverage = $previousTransactionCount > 0
                 ? $previousRevenue / $previousTransactionCount
@@ -122,9 +115,7 @@ class SalesReportController extends Controller
         $years = Transaction::query()
             ->selectRaw('YEAR(transaction_date) as year')
             ->whereIn('status', Transaction::SALES_REPORT_STATUSES)
-            ->where(function ($q) {
-                $q->whereNull('source')->orWhere('source', 'Website');
-            })
+            ->websiteSource()
             ->whereNotNull('transaction_date')
             ->distinct()
             ->orderByDesc('year')
@@ -148,6 +139,25 @@ class SalesReportController extends Controller
             'paginatedTransactions',
             'years'
         ));
+    }
+
+    private function completedProductsSold($startDate = null, $endDate = null): int
+    {
+        $transactionQuery = Transaction::query()
+            ->websiteSource()
+            ->completed();
+
+        if ($startDate) {
+            $transactionQuery->where('transaction_date', '>=', $startDate);
+        }
+
+        if ($endDate) {
+            $transactionQuery->where('transaction_date', '<=', $endDate);
+        }
+
+        return (int) TransactionItem::query()
+            ->whereIn('transaction_id', $transactionQuery->select('transactions.id'))
+            ->sum('qty');
     }
 
     private function growth($previous, $current)
@@ -417,9 +427,7 @@ class SalesReportController extends Controller
         $totalRevenue = (float) $transactions->sum('total');
         $totalTransactions = $transactions->count();
 
-        $totalProductsSold = (int) $transactions
-            ->flatMap(fn ($transaction) => $transaction->items)
-            ->sum('qty');
+        $totalProductsSold = $this->completedProductsSold($startDate, $endDate);
 
         $averageOrderValue = $totalTransactions > 0
             ? $totalRevenue / $totalTransactions

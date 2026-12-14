@@ -124,6 +124,9 @@ class Transaction extends Model
     public const ORDER_SHIPPED = 'ORDER_SHIPPED';
     public const ORDER_COMPLETED = 'ORDER_COMPLETED';
     public const ORDER_CANCELLED = 'ORDER_CANCELLED';
+    public const COMPLETED_STATUSES = [
+        self::ORDER_COMPLETED,
+    ];
     public const SALES_REPORT_STATUSES = [
         'PAID',
         'COMPLETED',
@@ -162,6 +165,25 @@ class Transaction extends Model
     public function scopeFromKasirPos($query)
     {
         return $query->where('source', self::SOURCE_POS);
+    }
+
+    /**
+     * Transactions that belong to the website store, including legacy rows
+     * whose source is still NULL.
+     */
+    public function scopeWebsiteSource($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('source')->orWhere('source', self::SOURCE_WEBSITE);
+        });
+    }
+
+    /**
+     * Transaction statuses that represent a completed order.
+     */
+    public function scopeCompleted($query)
+    {
+        return $query->whereIn('status', self::COMPLETED_STATUSES);
     }
 
     public function items(): HasMany

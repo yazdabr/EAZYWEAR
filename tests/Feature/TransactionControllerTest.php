@@ -79,6 +79,89 @@ class TransactionControllerTest extends TestCase
         return $transaction->load('items');
     }
 
+    private function addTransactionItem(Transaction $transaction, int $qty): TransactionItem
+    {
+        return TransactionItem::query()->create([
+            'transaction_id' => $transaction->id,
+            'product_variant_id' => ProductVariant::query()->firstOrFail()->id,
+            'qty' => $qty,
+            'price' => 100000,
+            'subtotal' => 100000 * $qty,
+        ]);
+    }
+
+    public function test_index_total_items_sold_only_counts_completed_website_transactions(): void
+    {
+        $user = $this->superAdmin();
+        $month = (int) now()->month;
+        $year = (int) now()->year;
+
+        $baseline = (int) TransactionItem::query()
+            ->whereHas('transaction', function ($query) use ($month, $year) {
+                $query->where(function ($source) {
+                    $source->whereNull('source')->orWhere('source', Transaction::SOURCE_WEBSITE);
+                })
+                    ->where('status', Transaction::ORDER_COMPLETED)
+                    ->whereMonth('transaction_date', $month)
+                    ->whereYear('transaction_date', $year);
+            })
+            ->sum('qty');
+
+        $completed = Transaction::factory()->create([
+            'invoice_number' => 'INV-ITEMS-WEB-COMPLETED',
+            'status' => Transaction::ORDER_COMPLETED,
+            'source' => Transaction::SOURCE_WEBSITE,
+        ]);
+        $this->addTransactionItem($completed, 3);
+        $this->addTransactionItem($completed, 2);
+
+        $legacyCompleted = Transaction::factory()->create([
+            'invoice_number' => 'INV-ITEMS-LEGACY-COMPLETED',
+            'status' => Transaction::ORDER_COMPLETED,
+            'source' => null,
+        ]);
+        $this->addTransactionItem($legacyCompleted, 4);
+
+        $pending = Transaction::factory()->create([
+            'invoice_number' => 'INV-ITEMS-WEB-PENDING',
+            'status' => 'PENDING',
+            'source' => Transaction::SOURCE_WEBSITE,
+        ]);
+        $this->addTransactionItem($pending, 10);
+
+        $pos = Transaction::factory()->create([
+            'invoice_number' => 'INV-ITEMS-POS-COMPLETED',
+            'status' => Transaction::ORDER_COMPLETED,
+            'source' => Transaction::SOURCE_POS,
+        ]);
+        $this->addTransactionItem($pos, 20);
+
+        $this->actingAs($user)
+            ->get(route('admin.transactions', [
+                'month' => $month,
+                'year' => $year,
+            ]))
+            ->assertOk()
+            ->assertViewHas('totalItemsSold', $baseline + 9);
+
+        $this->actingAs($user)
+            ->get(route('admin.transactions', [
+                'search' => 'INV-ITEMS-WEB-COMPLETED',
+                'search_by' => 'invoice',
+            ]))
+            ->assertOk()
+            ->assertViewHas('totalItemsSold', 5);
+
+        $this->actingAs($user)
+            ->get(route('admin.transactions', [
+                'search' => 'INV-ITEMS-WEB-COMPLETED',
+                'search_by' => 'invoice',
+                'status' => 'PENDING',
+            ]))
+            ->assertOk()
+            ->assertViewHas('totalItemsSold', 0);
+    }
+
     public function test_admin_transaction_list_can_be_filtered_by_pickup_or_courier(): void
     {
         $user = $this->superAdmin();

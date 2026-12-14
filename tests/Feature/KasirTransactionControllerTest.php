@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\ProductVariant;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -34,6 +36,17 @@ class KasirTransactionControllerTest extends TestCase
             'total' => $total,
             'status' => $status,
             'source' => $source,
+        ]);
+    }
+
+    private function addItem(Transaction $transaction, int $qty): TransactionItem
+    {
+        return TransactionItem::query()->create([
+            'transaction_id' => $transaction->id,
+            'product_variant_id' => ProductVariant::query()->firstOrFail()->id,
+            'qty' => $qty,
+            'price' => 100000,
+            'subtotal' => 100000 * $qty,
         ]);
     }
 
@@ -104,6 +117,74 @@ class KasirTransactionControllerTest extends TestCase
             $baselineRevenue + 150000,
             (float) $response->viewData('totalRevenue')
         );
+    }
+
+    public function test_index_total_items_sold_only_counts_completed_pos_transactions(): void
+    {
+        $this->loginAsSuperAdmin();
+
+        $month = (int) now()->month;
+        $year = (int) now()->year;
+        $completedStatuses = [Transaction::ORDER_COMPLETED, 'PAID'];
+
+        $baseline = (int) TransactionItem::query()
+            ->whereHas('transaction', function ($query) use ($completedStatuses, $month, $year) {
+                $query->fromKasirPos()
+                    ->whereIn('status', $completedStatuses)
+                    ->whereMonth('transaction_date', $month)
+                    ->whereYear('transaction_date', $year);
+            })
+            ->sum('qty');
+
+        $completed = $this->createTransaction(
+            'POS-ITEMS-COMPLETED',
+            Transaction::SOURCE_POS,
+            Transaction::ORDER_COMPLETED
+        );
+        $this->addItem($completed, 3);
+        $this->addItem($completed, 2);
+
+        $paid = $this->createTransaction(
+            'POS-ITEMS-PAID',
+            Transaction::SOURCE_POS,
+            'PAID'
+        );
+        $this->addItem($paid, 4);
+
+        $pending = $this->createTransaction(
+            'POS-ITEMS-PENDING',
+            Transaction::SOURCE_POS,
+            'PENDING'
+        );
+        $this->addItem($pending, 10);
+
+        $booth = $this->createTransaction(
+            'BOOTH-ITEMS-COMPLETED',
+            Transaction::SOURCE_BOOTH,
+            Transaction::ORDER_COMPLETED
+        );
+        $this->addItem($booth, 7);
+
+        $website = $this->createTransaction(
+            'WEB-ITEMS-COMPLETED',
+            Transaction::SOURCE_WEBSITE,
+            Transaction::ORDER_COMPLETED
+        );
+        $this->addItem($website, 8);
+
+        $this->get(route('admin.kasir-transactions.index', [
+            'month' => $month,
+            'year' => $year,
+        ]))
+            ->assertOk()
+            ->assertViewHas('totalItemsSold', $baseline + 9);
+
+        $this->get(route('admin.kasir-transactions.index', [
+            'search' => 'POS-ITEMS-COMPLETED',
+            'search_by' => 'invoice',
+        ]))
+            ->assertOk()
+            ->assertViewHas('totalItemsSold', 5);
     }
 
     public function test_search_only_matches_pos_transactions(): void

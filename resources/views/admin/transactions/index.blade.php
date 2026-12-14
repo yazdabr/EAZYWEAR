@@ -341,14 +341,17 @@
                 <x-heroicon-o-receipt-percent class="h-6 w-6 sm:h-7 sm:w-7"/>
             </x-slot:icon>
         </x-admin.stat-card>
-        <x-admin.stat-card title="Transaksi Pending" value="{{ number_format($pendingTransactions, 0, ',', '.') }}" growth="Belum dibayar" :positive="false" :neutral="true">
+        {{-- <x-admin.stat-card title="Transaksi Pending" value="{{ number_format($pendingTransactions, 0, ',', '.') }}" growth="Belum dibayar" :positive="false" :neutral="true">
             <x-slot:icon><x-heroicon-o-clock class="h-6 w-6 sm:h-7 sm:w-7"/></x-slot:icon>
-        </x-admin.stat-card>
+        </x-admin.stat-card> --}}
         <x-admin.stat-card title="Total Pendapatan" value="Rp {{ number_format($totalRevenue, 0, ',', '.') }}" growth="{{ $revenueGrowth['value'] }}" :positive="$revenueGrowth['positive']" :neutral="$revenueGrowth['neutral']">
             <x-slot:icon><x-heroicon-o-banknotes class="h-6 w-6 sm:h-7 sm:w-7"/></x-slot:icon>
         </x-admin.stat-card>
         <x-admin.stat-card title="Pesanan Selesai" value="{{ number_format($completedOrders, 0, ',', '.') }}" growth="{{ $completedGrowth['value'] }}" :positive="$completedGrowth['positive']" :neutral="$completedGrowth['neutral']">
             <x-slot:icon><x-heroicon-o-check-badge class="h-6 w-6 sm:h-7 sm:w-7"/></x-slot:icon>
+        </x-admin.stat-card>
+        <x-admin.stat-card title="Total Produk Terjual" value="{{ number_format($totalItemsSold, 0, ',', '.') }}">
+            <x-slot:icon><x-heroicon-o-shopping-bag class="h-6 w-6 sm:h-7 sm:w-7"/></x-slot:icon>
         </x-admin.stat-card>
         <x-admin.stat-card
             title="Total Ongkir Yang Perlu Dibayar"

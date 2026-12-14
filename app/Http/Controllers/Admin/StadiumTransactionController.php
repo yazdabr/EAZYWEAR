@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ProductVariant;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -72,6 +73,14 @@ class StadiumTransactionController extends Controller
             'completed_orders' => (clone $summaryQuery)
                 ->whereIn('status', ['PAID', Transaction::ORDER_COMPLETED])
                 ->count(),
+            'total_items_sold' => (int) TransactionItem::query()
+                ->whereIn(
+                    'transaction_id',
+                    (clone $summaryQuery)
+                        ->whereIn('status', ['PAID', Transaction::ORDER_COMPLETED])
+                        ->select('transactions.id')
+                )
+                ->sum('qty'),
         ];
 
         $currentMonth = now()->startOfMonth();

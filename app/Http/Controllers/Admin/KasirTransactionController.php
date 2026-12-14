@@ -162,6 +162,15 @@ class KasirTransactionController extends Controller
             ->whereIn('status', [Transaction::ORDER_COMPLETED, 'PAID'])
             ->count();
 
+        $totalItemsSold = (int) TransactionItem::query()
+            ->whereIn(
+                'transaction_id',
+                (clone $summaryQuery)
+                    ->whereIn('status', [Transaction::ORDER_COMPLETED, 'PAID'])
+                    ->select('transactions.id')
+            )
+            ->sum('qty');
+
         $pendingTransactions = (clone $summaryQuery)
             ->where('status', 'PENDING')
             ->count();
@@ -240,6 +249,7 @@ class KasirTransactionController extends Controller
             'totalTransactions' => $totalTransactions,
             'totalRevenue' => $totalRevenue,
             'completedOrders' => $completedOrders,
+            'totalItemsSold' => $totalItemsSold,
             'pendingTransactions' => $pendingTransactions,
             'transactionGrowth' => $calculateGrowth($currentTransactions, $previousTransactions),
             'revenueGrowth' => $calculateGrowth($currentRevenue, $previousRevenue),

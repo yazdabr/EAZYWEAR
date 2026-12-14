@@ -243,6 +243,14 @@ class TransactionController extends Controller
             ->whereIn('status', Transaction::SALES_REPORT_STATUSES)
             ->sum('total');
         $completedOrders = (clone $summaryQuery)->where('status', Transaction::ORDER_COMPLETED)->count();
+        $totalItemsSold = (int) TransactionItem::query()
+            ->whereIn(
+                'transaction_id',
+                (clone $summaryQuery)
+                    ->where('status', Transaction::ORDER_COMPLETED)
+                    ->select('transactions.id')
+            )
+            ->sum('qty');
         $pendingTransactions = (clone $summaryQuery)->where('status', 'PENDING')->count();
         $totalShippingToPay = Transaction::query()
             ->whereIn('status', ['PAID', 'ORDER_PROCESSING'])
@@ -322,6 +330,7 @@ class TransactionController extends Controller
             'totalTransactions' => $totalTransactions,
             'totalRevenue' => $totalRevenue,
             'completedOrders' => $completedOrders,
+            'totalItemsSold' => $totalItemsSold,
             'pendingTransactions' => $pendingTransactions,
             'totalShippingToPay' => $totalShippingToPay,
             'transactionGrowth' => $transactionGrowth,

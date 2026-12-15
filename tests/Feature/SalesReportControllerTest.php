@@ -131,6 +131,102 @@ class SalesReportControllerTest extends TestCase
             ->assertViewHas('totalProductsSold', $expected);
     }
 
+    public function test_total_transactions_match_between_sales_report_and_web_transactions_for_same_date_range(): void
+    {
+        $user = $this->createSalesReportUser();
+        $filters = [
+            'month' => 5,
+            'year' => 2040,
+        ];
+        $transactionDate = '2040-05-10 10:00:00';
+
+        $completed = Transaction::factory()->create([
+            'invoice_number' => 'INV-METRIC-COMPLETED-A',
+            'status' => Transaction::ORDER_COMPLETED,
+            'source' => Transaction::SOURCE_WEBSITE,
+            'transaction_date' => $transactionDate,
+        ]);
+        $this->addTransactionItem($completed, 2);
+        $this->addTransactionItem($completed, 3);
+
+        $legacyCompleted = Transaction::factory()->create([
+            'invoice_number' => 'INV-METRIC-COMPLETED-LEGACY',
+            'status' => Transaction::ORDER_COMPLETED,
+            'source' => null,
+            'transaction_date' => $transactionDate,
+        ]);
+        $this->addTransactionItem($legacyCompleted, 4);
+
+        $secondCompleted = Transaction::factory()->create([
+            'invoice_number' => 'INV-METRIC-COMPLETED-B',
+            'status' => Transaction::ORDER_COMPLETED,
+            'source' => Transaction::SOURCE_WEBSITE,
+            'transaction_date' => $transactionDate,
+        ]);
+        $this->addTransactionItem($secondCompleted, 1);
+
+        $notCompletedStatuses = [
+            'INV-METRIC-SHIPPED' => Transaction::ORDER_SHIPPED,
+            'INV-METRIC-PAID' => 'PAID',
+            'INV-METRIC-PENDING' => 'PENDING',
+            'INV-METRIC-CANCELLED' => 'CANCELLED',
+        ];
+
+        foreach ($notCompletedStatuses as $invoice => $status) {
+            $transaction = Transaction::factory()->create([
+                'invoice_number' => $invoice,
+                'status' => $status,
+                'source' => Transaction::SOURCE_WEBSITE,
+                'transaction_date' => $transactionDate,
+            ]);
+            $this->addTransactionItem($transaction, 7);
+        }
+
+        $posCompleted = Transaction::factory()->create([
+            'invoice_number' => 'INV-METRIC-POS-COMPLETED',
+            'status' => Transaction::ORDER_COMPLETED,
+            'source' => Transaction::SOURCE_POS,
+            'transaction_date' => $transactionDate,
+        ]);
+        $this->addTransactionItem($posCompleted, 11);
+
+        $stadiumCompleted = Transaction::factory()->create([
+            'invoice_number' => 'INV-METRIC-STADIUM-COMPLETED',
+            'status' => Transaction::ORDER_COMPLETED,
+            'source' => Transaction::SOURCE_STADIUM,
+            'transaction_date' => $transactionDate,
+        ]);
+        $this->addTransactionItem($stadiumCompleted, 12);
+
+        $reportResponse = $this->actingAs($user)
+            ->get(route('admin.sales-reports', $filters));
+
+        $reportResponse->assertOk();
+
+        $webResponse = $this->actingAs($user)
+            ->get(route('admin.transactions', $filters));
+
+        $webResponse->assertOk();
+
+        $reportTotalTransactions = (int) $reportResponse->viewData('totalTransactions');
+        $webTotalTransactions = (int) $webResponse->viewData('totalTransactions');
+
+        $this->assertSame(3, $reportTotalTransactions);
+        $this->assertSame($reportTotalTransactions, $webTotalTransactions);
+
+        $reportTotalProducts = (int) $reportResponse->viewData('totalProductsSold');
+        $webTotalProducts = (int) $webResponse->viewData('totalItemsSold');
+
+        $this->assertSame(10, $reportTotalProducts);
+        $this->assertSame($reportTotalProducts, $webTotalProducts);
+
+        $this->actingAs($user)
+            ->get(route('admin.sales-reports.print', $filters))
+            ->assertOk()
+            ->assertViewHas('totalTransactions', 3)
+            ->assertViewHas('totalProductsSold', 10);
+    }
+
     public function test_sales_report_index_includes_all_paid_order_lifecycle_statuses(): void
     {
         $user = $this->createSalesReportUser();

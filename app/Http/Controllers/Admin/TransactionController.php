@@ -223,7 +223,12 @@ class TransactionController extends Controller
             ];
         });
 
-        $totalTransactions = (clone $summaryQuery)->count();
+        // Total Transaksi memakai cakupan yang sama dengan Total Produk Terjual:
+        // transaksi website yang sudah selesai. Hitung langsung pada tabel
+        // transactions agar tidak tergandakan oleh relasi transaction_items.
+        $totalTransactions = (clone $summaryQuery)
+            ->completed()
+            ->count('transactions.id');
         $jerseyQuantity = 0;
 
         if (in_array($jerseyVersion, ['Home', 'Away', 'Third'], true)) {
@@ -275,12 +280,10 @@ class TransactionController extends Controller
         $currentMonth = Carbon::now()->startOfMonth();
         $previousMonth = Carbon::now()->subMonth()->startOfMonth();
 
-        $currentTransactions = Transaction::where(function ($q) { $q->whereNull('source')->orWhere('source', 'Website'); })->whereBetween('transaction_date', [$currentMonth->copy()->startOfMonth(), $currentMonth->copy()->endOfMonth()])->where('status', 'PAID')->count();
-        $previousTransactions = Transaction::where(function ($q) { $q->whereNull('source')->orWhere('source', 'Website'); })->whereBetween('transaction_date', [$previousMonth->copy()->startOfMonth(), $previousMonth->copy()->endOfMonth()])->where('status', 'PAID')->count();
-        $currentRevenue = Transaction::where(function ($q) { $q->whereNull('source')->orWhere('source', 'Website'); })->whereBetween('transaction_date', [$currentMonth->copy()->startOfMonth(), $currentMonth->copy()->endOfMonth()])->where('status', 'PAID')->sum('total');
-        $previousRevenue = Transaction::where(function ($q) { $q->whereNull('source')->orWhere('source', 'Website'); })->whereBetween('transaction_date', [$previousMonth->copy()->startOfMonth(), $previousMonth->copy()->endOfMonth()])->where('status', 'PAID')->sum('total');
         $currentCompleted = Transaction::where(function ($q) { $q->whereNull('source')->orWhere('source', 'Website'); })->whereBetween('transaction_date', [$currentMonth->copy()->startOfMonth(), $currentMonth->copy()->endOfMonth()])->where('status', Transaction::ORDER_COMPLETED)->count();
         $previousCompleted = Transaction::where(function ($q) { $q->whereNull('source')->orWhere('source', 'Website'); })->whereBetween('transaction_date', [$previousMonth->copy()->startOfMonth(), $previousMonth->copy()->endOfMonth()])->where('status', Transaction::ORDER_COMPLETED)->count();
+        $currentRevenue = Transaction::where(function ($q) { $q->whereNull('source')->orWhere('source', 'Website'); })->whereBetween('transaction_date', [$currentMonth->copy()->startOfMonth(), $currentMonth->copy()->endOfMonth()])->where('status', 'PAID')->sum('total');
+        $previousRevenue = Transaction::where(function ($q) { $q->whereNull('source')->orWhere('source', 'Website'); })->whereBetween('transaction_date', [$previousMonth->copy()->startOfMonth(), $previousMonth->copy()->endOfMonth()])->where('status', 'PAID')->sum('total');
 
         $calculateGrowth = function ($current, $previous) {
             if ((float) $previous === 0.0) {
@@ -300,7 +303,7 @@ class TransactionController extends Controller
             ];
         };
 
-        $transactionGrowth = $calculateGrowth($currentTransactions, $previousTransactions);
+        $transactionGrowth = $calculateGrowth($currentCompleted, $previousCompleted);
         $revenueGrowth = $calculateGrowth($currentRevenue, $previousRevenue);
         $completedGrowth = $calculateGrowth($currentCompleted, $previousCompleted);
 

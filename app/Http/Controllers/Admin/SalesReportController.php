@@ -59,12 +59,16 @@ class SalesReportController extends Controller
             ->get();
 
         $totalRevenue = (float) $transactions->sum('total');
-        $totalTransactions = $transactions->count();
+        $reportTransactionCount = $transactions->count();
+
+        // Samakan cakupan Total Transaksi dengan Total Produk Terjual:
+        // transaksi website (termasuk sumber legacy NULL) yang sudah selesai.
+        $totalTransactions = $this->completedTransactionsCount($startDate, $endDate);
 
         $totalProductsSold = $this->completedProductsSold($startDate, $endDate);
 
-        $averageOrderValue = $totalTransactions > 0
-            ? $totalRevenue / $totalTransactions
+        $averageOrderValue = $reportTransactionCount > 0
+            ? $totalRevenue / $reportTransactionCount
             : 0;
 
         $revenueGrowth = 0;
@@ -89,12 +93,13 @@ class SalesReportController extends Controller
                 ->get();
 
             $previousRevenue = (float) $previousTransactions->sum('total');
-            $previousTransactionCount = $previousTransactions->count();
+            $previousReportTransactionCount = $previousTransactions->count();
+            $previousTransactionCount = $this->completedTransactionsCount($previousStart, $previousEnd);
 
             $previousProductsSold = $this->completedProductsSold($previousStart, $previousEnd);
 
-            $previousAverage = $previousTransactionCount > 0
-                ? $previousRevenue / $previousTransactionCount
+            $previousAverage = $previousReportTransactionCount > 0
+                ? $previousRevenue / $previousReportTransactionCount
                 : 0;
 
             $revenueGrowth = $this->growth($previousRevenue, $totalRevenue);
@@ -141,22 +146,37 @@ class SalesReportController extends Controller
         ));
     }
 
-    private function completedProductsSold($startDate = null, $endDate = null): int
+    private function completedTransactionsQuery($startDate = null, $endDate = null)
     {
-        $transactionQuery = Transaction::query()
-            ->websiteSource()
-            ->completed();
+        $query = Transaction::query()->completedWebsite();
 
         if ($startDate) {
-            $transactionQuery->where('transaction_date', '>=', $startDate);
+            $query->where('transaction_date', '>=', $startDate);
         }
 
         if ($endDate) {
-            $transactionQuery->where('transaction_date', '<=', $endDate);
+            $query->where('transaction_date', '<=', $endDate);
         }
 
+        return $query;
+    }
+
+    private function completedTransactionsCount($startDate = null, $endDate = null): int
+    {
+        // Hitung invoice langsung dari tabel transactions agar tidak tergandakan
+        // ketika transaksi memiliki lebih dari satu baris transaction_items.
+        return (int) $this->completedTransactionsQuery($startDate, $endDate)
+            ->count('transactions.id');
+    }
+
+    private function completedProductsSold($startDate = null, $endDate = null): int
+    {
         return (int) TransactionItem::query()
-            ->whereIn('transaction_id', $transactionQuery->select('transactions.id'))
+            ->whereIn(
+                'transaction_id',
+                $this->completedTransactionsQuery($startDate, $endDate)
+                    ->select('transactions.id')
+            )
             ->sum('qty');
     }
 
@@ -425,12 +445,13 @@ class SalesReportController extends Controller
             ->get();
 
         $totalRevenue = (float) $transactions->sum('total');
-        $totalTransactions = $transactions->count();
+        $reportTransactionCount = $transactions->count();
+        $totalTransactions = $this->completedTransactionsCount($startDate, $endDate);
 
         $totalProductsSold = $this->completedProductsSold($startDate, $endDate);
 
-        $averageOrderValue = $totalTransactions > 0
-            ? $totalRevenue / $totalTransactions
+        $averageOrderValue = $reportTransactionCount > 0
+            ? $totalRevenue / $reportTransactionCount
             : 0;
 
         $reportTransactions = $transactions->map(function ($transaction) {

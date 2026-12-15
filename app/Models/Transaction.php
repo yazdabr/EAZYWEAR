@@ -186,6 +186,18 @@ class Transaction extends Model
         return $query->whereIn('status', self::COMPLETED_STATUSES);
     }
 
+    /**
+     * Completed website transactions (including legacy rows with NULL source).
+     *
+     * This is the single source of truth for the website sales metrics that
+     * count sold products and total transactions, so the two figures always
+     * describe the same set of invoices.
+     */
+    public function scopeCompletedWebsite($query)
+    {
+        return $query->websiteSource()->completed();
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(TransactionItem::class);

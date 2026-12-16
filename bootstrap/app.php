@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
 
+        $middleware->web(append: [
+            \App\Http\Middleware\RecordTrafficRequest::class,
+        ]);
+
         $middleware->validateCsrfTokens(except: [
             'webhooks/biteship',
         ]);

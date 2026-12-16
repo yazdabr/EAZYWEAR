@@ -6,7 +6,7 @@
 @section('content')
 <div class="space-y-5 sm:space-y-8">
     {{-- Stat Cards Grid --}}
-    <div class="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-6">
+    <div class="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-5">
 
         {{-- Produk --}}
         <x-admin.stat-card
@@ -45,7 +45,7 @@
         </x-admin.stat-card>
 
         {{-- Pesanan Pending --}}
-        <x-admin.stat-card
+        {{-- <x-admin.stat-card
             title="Transaksi Pending"
             value="{{ number_format($pendingOrders, 0, ',', '.') }}"
             iconBg="bg-orange-50"
@@ -54,7 +54,7 @@
             <x-slot:icon>
                 <x-heroicon-o-clock class="h-5 w-5 sm:h-6 sm:w-6"/>
             </x-slot:icon>
-        </x-admin.stat-card>
+        </x-admin.stat-card> --}}
 
         {{-- Pelanggan --}}
         <x-admin.stat-card
@@ -103,5 +103,8 @@
             </div>
         </div>
     </div>
+
+    {{-- Website traffic panels --}}
+    <x-admin.traffic-stats :data="$trafficStats" />
 </div>
 @endsection

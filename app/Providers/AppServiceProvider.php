@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Traffic\Contracts\CountryResolver;
+use App\Services\Traffic\LocalGeoIpResolver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +13,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(CountryResolver::class, function () {
+            return new LocalGeoIpResolver((string) config('traffic.geoip_path', ''));
+        });
     }
 
     /**

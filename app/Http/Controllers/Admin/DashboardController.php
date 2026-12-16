@@ -7,12 +7,13 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Services\Traffic\TrafficAnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-public function index()
+public function index(TrafficAnalyticsService $trafficAnalytics)
 {
     $totalProducts = Product::count();
     $totalCategories = Category::count();
@@ -30,6 +31,8 @@ public function index()
 
     $topProductsMax = $topProducts->max('total_qty') ?? 0;
 
+    $trafficStats = $trafficAnalytics->get((string) config('traffic.default_period', '24h'));
+
     return view('admin.dashboard.index', compact(
         'totalProducts',
         'totalCategories',
@@ -39,7 +42,8 @@ public function index()
         'totalCustomers',
         'salesChart',
         'topProducts',
-        'topProductsMax'
+        'topProductsMax',
+        'trafficStats'
     ));
 }
 

@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\SalesReportController;
 use App\Http\Controllers\Admin\OfflineSalesReportController;
 use App\Http\Controllers\Admin\SizeController;
 use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -127,6 +128,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::middleware('role:super_admin,management')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/traffic-stats', [TrafficController::class, 'show'])->name('traffic-stats');
     });
 
     Route::middleware('role:super_admin')->group(function () {

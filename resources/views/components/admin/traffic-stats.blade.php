@@ -189,8 +189,19 @@
     </div>
 
     {{-- ================= RIGHT: TOP TRAFFIC ================= --}}
-    <div class="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 hover:shadow-md sm:rounded-3xl">
-        <div class="border-b border-slate-100 p-4 sm:p-6">
+    {{-- Card tidak ikut menentukan tinggi baris grid (pola sama seperti Produk Terlaris):
+         di xl card absolat mengikuti tinggi card Statistik Pengunjung, di bawah xl tinggi card tetap. --}}
+    <div class="relative">
+        <div class="relative flex h-[430px] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 hover:shadow-md sm:h-[500px] sm:rounded-3xl xl:absolute xl:inset-0 xl:h-auto">
+        <div
+            x-show="loading"
+            x-cloak
+            class="absolute inset-0 z-20 flex items-center justify-center bg-white/70 backdrop-blur-[1px]"
+        >
+            <span class="h-6 w-6 animate-spin rounded-full border-2 border-[#AE7C18]/30 border-t-[#AE7C18]"></span>
+        </div>
+
+        <div class="shrink-0 border-b border-slate-100 p-4 sm:p-6">
             <h2 class="text-base font-bold text-slate-900 sm:text-xl">
                 Trafik Tertinggi
             </h2>
@@ -225,18 +236,11 @@
             </div>
         </div>
 
-        <div class="relative min-h-0 flex-1 p-3 sm:p-5">
-            <div
-                x-show="loading"
-                x-cloak
-                class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/70 backdrop-blur-[1px]"
-            >
-                <span class="h-6 w-6 animate-spin rounded-full border-2 border-[#AE7C18]/30 border-t-[#AE7C18]"></span>
-            </div>
-
+        {{-- Area daftar: satu-satunya bagian yang scroll. Tingginya mengikuti sisa ruang card (flex-1 + min-h-0). --}}
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
             <div
                 x-show="activeRows.length > 0"
-                class="h-[340px] space-y-2.5 overflow-y-auto overscroll-contain pr-0.5 sm:h-[360px] sm:space-y-3"
+                class="space-y-2.5 sm:space-y-3"
             >
                 <template x-for="(row, index) in activeRows" :key="activeTab + '-' + row.label">
                     <div class="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-[#AE7C18]/40 hover:bg-white hover:shadow-sm sm:rounded-2xl">
@@ -276,25 +280,25 @@
                         </div>
                     </div>
                 </template>
-            </div>
-
-            {{-- Empty state --}}
-            <div
-                x-show="!loading && activeRows.length === 0"
-                x-cloak
-                class="flex min-h-[260px] flex-col items-center justify-center px-4 py-8 text-center sm:min-h-[300px]"
-            >
-                <div class="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 sm:h-12 sm:w-12">
-                    <x-heroicon-o-chart-bar class="h-5 w-5 text-slate-300 sm:h-6 sm:w-6"/>
                 </div>
-                <p class="mt-3 text-xs font-semibold text-slate-700 sm:text-sm">
-                    Belum ada data trafik
-                </p>
-                <p class="mt-1 max-w-xs text-[11px] leading-relaxed text-slate-400" x-text="emptyMessage()"></p>
-            </div>
+
+                {{-- Empty state --}}
+                <div
+                    x-show="!loading && activeRows.length === 0"
+                    x-cloak
+                    class="flex h-full flex-col items-center justify-center px-4 py-8 text-center"
+                >
+                    <div class="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 sm:h-12 sm:w-12">
+                        <x-heroicon-o-chart-bar class="h-5 w-5 text-slate-300 sm:h-6 sm:w-6"/>
+                    </div>
+                    <p class="mt-3 text-xs font-semibold text-slate-700 sm:text-sm">
+                        Belum ada data trafik
+                    </p>
+                    <p class="mt-1 max-w-xs text-[11px] leading-relaxed text-slate-400" x-text="emptyMessage()"></p>
+                </div>
         </div>
 
-        <div class="border-t border-slate-100 px-4 py-3 text-[10px] text-slate-400 sm:px-5">
+        <div class="shrink-0 border-t border-slate-100 px-4 py-3 text-[10px] text-slate-400 sm:px-5">
             <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <span>
                     Sumber: <span x-text="data.meta ? data.meta.source_label : 'Access log server'"></span>
@@ -307,5 +311,6 @@
                 </span>
             </div>
         </div>
+    </div>
     </div>
 </div>

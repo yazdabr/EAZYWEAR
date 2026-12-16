@@ -66,9 +66,18 @@ return [
 
     // Optional local GeoIP database in CSV format:
     // start_ip,end_ip,country_code,country_name
-    // No external lookup service is used. When the file is not present the
-    // country tab shows an explicit unavailable empty state.
+    // Both IPv4 and IPv6 ranges are supported. No external lookup service is
+    // used. When the file is not present the country tab shows an explicit
+    // unavailable empty state. Generate/refresh it with:
+    // php artisan traffic:import-geoip
     'geoip_path' => env('TRAFFIC_GEOIP_PATH') ?: storage_path('app/geoip/ip_ranges.csv'),
+
+    'geoip_binary_path' => env('TRAFFIC_GEOIP_BINARY_PATH')
+    ?: storage_path('app/geoip/ip_ranges.bin'),
+
+    // Directory containing the GeoLite2 Country CSV source files used by the
+    // import command (Blocks IPv4, Blocks IPv6, and Locations English).
+    'geoip_source_path' => env('TRAFFIC_GEOIP_SOURCE_PATH') ?: storage_path('app/geoip/source'),
 
     'periods' => [
         '1h' => [

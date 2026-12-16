@@ -14,7 +14,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(CountryResolver::class, function () {
-            return new LocalGeoIpResolver((string) config('traffic.geoip_path', ''));
+            return new LocalGeoIpResolver(
+                (string) config('traffic.geoip_path', ''),
+                (string) config('traffic.geoip_binary_path', '')
+            );
         });
     }
 

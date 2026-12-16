@@ -20,6 +20,14 @@
 /storage/*.key
 /storage/pail
 /storage/app/private/doku/
+# GeoIP source data and generated local database (never commit MaxMind data)
+/storage/app/geoip/source/
+/storage/app/geoip/ip_ranges.csv
+/storage/app/geoip/*.tmp
+/storage/app/geoip/.geoip-import-*
+/storage/app/geoip/ip_ranges.bin
+/storage/app/geoip/ip_ranges.bin.labels
+/storage/app/geoip/*.labels.tmp-*
 /vendor
 _ide_helper.php
 Homestead.json

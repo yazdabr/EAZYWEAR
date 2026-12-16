@@ -237,7 +237,7 @@
         </div>
 
         {{-- Area daftar: satu-satunya bagian yang scroll. Tingginya mengikuti sisa ruang card (flex-1 + min-h-0). --}}
-        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5 sm:pb-5 sm:pt-3">
             <div
                 x-show="activeRows.length > 0"
                 class="space-y-2.5 sm:space-y-3"

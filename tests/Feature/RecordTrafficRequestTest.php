@@ -116,4 +116,67 @@ class RecordTrafficRequestTest extends TestCase
 
         $this->assertSame(1, $result['metrics']['requests']);
     }
+
+    public function test_middleware_excludes_admin_requests(): void
+    {
+        $middleware = new RecordTrafficRequest;
+
+        foreach ([
+            'https://eazywear.id/admin',
+            'https://eazywear.id/admin/transactions',
+            'https://eazywear.id/admin/transactions/payment-alerts',
+        ] as $url) {
+            $middleware->terminate(
+                Request::create($url, 'GET'),
+                response('ok', 200)
+            );
+        }
+
+        $this->assertFileDoesNotExist($this->logPath);
+    }
+
+    public function test_middleware_excludes_webhooks_and_doku_notification(): void
+    {
+        $middleware = new RecordTrafficRequest;
+
+        foreach ([
+            'https://eazywear.id/webhooks/biteship',
+            'https://eazywear.id/api/doku/notification',
+        ] as $url) {
+            $middleware->terminate(
+                Request::create($url, 'POST'),
+                response('ok', 200)
+            );
+        }
+
+        $this->assertFileDoesNotExist($this->logPath);
+    }
+
+    public function test_middleware_still_records_storefront_requests(): void
+    {
+        $middleware = new RecordTrafficRequest;
+
+        foreach ([
+            'https://eazywear.id/shop',
+            'https://eazywear.id/checkout',
+            'https://eazywear.id/shop/product/jersey',
+        ] as $url) {
+            $middleware->terminate(
+                Request::create($url, 'GET'),
+                response('ok', 200)
+            );
+        }
+
+        $this->assertFileExists($this->logPath);
+
+        $content = (string) file_get_contents($this->logPath);
+
+        $this->assertStringContainsString('GET /shop HTTP/1.1', $content);
+        $this->assertStringContainsString('GET /checkout HTTP/1.1', $content);
+        $this->assertStringContainsString('GET /shop/product/jersey HTTP/1.1', $content);
+
+        $result = $this->app->make(TrafficAnalyticsService::class)->get('1h');
+
+        $this->assertSame(3, $result['metrics']['requests']);
+    }
 }

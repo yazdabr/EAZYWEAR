@@ -27,7 +27,7 @@ class RecordTrafficRequest
 
     public function terminate(Request $request, Response $response): void
     {
-        if (! $this->shouldRecord()) {
+        if (! $this->shouldRecord() || $this->isExcludedRequest($request)) {
             return;
         }
 
@@ -79,6 +79,17 @@ class RecordTrafficRequest
         } catch (\Throwable) {
             // Traffic recording must never impact the request lifecycle.
         }
+    }
+
+    private function isExcludedRequest(Request $request): bool
+    {
+        $path = trim($request->path(), '/');
+
+        return $path === 'admin'
+            || str_starts_with($path, 'admin/')
+            || $path === 'webhooks'
+            || str_starts_with($path, 'webhooks/')
+            || $path === 'api/doku/notification';
     }
 
     private function shouldRecord(): bool

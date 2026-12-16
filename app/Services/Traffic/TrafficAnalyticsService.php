@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 class TrafficAnalyticsService
 {
-    private const CACHE_VERSION = 'v2';
+    private const CACHE_VERSION = 'v3';
 
     public function __construct(
         private readonly AccessLogParser $parser,
@@ -543,12 +543,26 @@ class TrafficAnalyticsService
 
         $rows = [];
 
-        foreach (array_slice($counts, 0, 10, true) as $label => $count) {
+        foreach (array_slice($counts, 0, 5, true) as $label => $count) {
             $rows[] = [
                 'label' => (string) $label,
                 'requests' => (int) $count,
                 'percentage' => $totalRequests > 0
                     ? round(((int) $count / $totalRequests) * 100, 1)
+                    : 0.0,
+            ];
+        }
+
+        $remaining = array_slice($counts, 5, null, true);
+
+        if ($remaining !== []) {
+            $remainingRequests = array_sum($remaining);
+
+            $rows[] = [
+                'label' => 'Lainnya',
+                'requests' => (int) $remainingRequests,
+                'percentage' => $totalRequests > 0
+                    ? round(($remainingRequests / $totalRequests) * 100, 1)
                     : 0.0,
             ];
         }

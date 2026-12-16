@@ -153,7 +153,7 @@ class TrafficAnalyticsServiceTest extends TestCase
         $this->assertSame(33.3, $paths[1]['percentage']);
     }
 
-    public function test_top_lists_are_limited_to_ten_rows(): void
+    public function test_top_lists_show_five_rows_plus_an_accurate_lainnya_row(): void
     {
         $lines = [];
 
@@ -168,14 +168,66 @@ class TrafficAnalyticsServiceTest extends TestCase
         $result = $this->analyticsFor($this->makeTrafficLog($lines))->get('1h');
         $rows = $result['top']['ip'];
 
-        $this->assertCount(10, $rows);
-        $this->assertSame('10.0.1.12', $rows[0]['label']);
+        $this->assertCount(6, $rows);
+        $this->assertSame(['10.0.1.12', '10.0.1.11', '10.0.1.10', '10.0.1.9', '10.0.1.8'], array_column(array_slice($rows, 0, 5), 'label'));
         $this->assertSame(13, $rows[0]['requests']);
+        $this->assertSame('Lainnya', $rows[5]['label']);
+        $this->assertSame(35, $rows[5]['requests']);
+        $this->assertSame(38.9, $rows[5]['percentage']);
+        $this->assertSame(90, array_sum(array_column($rows, 'requests')));
+    }
 
-        $requests = array_column($rows, 'requests');
-        $sorted = $requests;
-        rsort($sorted);
-        $this->assertSame($sorted, $requests);
+    public function test_top_lists_do_not_show_lainnya_when_there_are_five_rows_or_fewer(): void
+    {
+        $lines = [];
+
+        for ($index = 1; $index <= 5; $index++) {
+            $lines[] = $this->accessLogLine('10.0.2.'.$index, $this->now->subMinutes(10));
+        }
+
+        $result = $this->analyticsFor($this->makeTrafficLog($lines))->get('1h');
+
+        foreach ($result['top'] as $rows) {
+            $this->assertLessThanOrEqual(5, count($rows));
+            $this->assertNotContains('Lainnya', array_column($rows, 'label'));
+        }
+    }
+
+    public function test_lainnya_aggregation_applies_to_country_ip_method_path_and_domain(): void
+    {
+        $lines = [];
+        $countryMap = [];
+        $methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+
+        for ($index = 1; $index <= 6; $index++) {
+            $ip = '10.0.3.'.$index;
+            $country = 'Country '.$index;
+
+            $countryMap[$ip] = $country;
+            $lines[] = $this->accessLogLine(
+                $ip,
+                $this->now->subMinutes(20 - $index),
+                $methods[$index - 1],
+                '/path-'.$index,
+                200,
+                'domain-'.$index.'.example.com'
+            );
+        }
+
+        $result = $this->analyticsFor(
+            $this->makeTrafficLog($lines),
+            new FakeCountryResolver($countryMap)
+        )->get('1h');
+
+        foreach (['country', 'ip', 'method', 'path', 'domain'] as $tab) {
+            $rows = $result['top'][$tab];
+
+            $this->assertCount(6, $rows, "Tab {$tab} harus memiliki 5 baris + Lainnya.");
+            $this->assertSame('Lainnya', $rows[5]['label'], "Baris terakhir tab {$tab} harus Lainnya.");
+            $this->assertSame(1, $rows[5]['requests'], "Total request Lainnya tab {$tab} tidak akurat.");
+            $this->assertSame(16.7, $rows[5]['percentage'], "Persentase Lainnya tab {$tab} tidak akurat.");
+            $this->assertSame(6, array_sum(array_column($rows, 'requests')));
+        }
     }
 
     public function test_it_handles_an_empty_log_and_missing_log_file(): void

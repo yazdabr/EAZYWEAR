@@ -225,7 +225,7 @@
             </div>
         </div>
 
-        <div class="relative flex-1 p-3 sm:p-5">
+        <div class="relative min-h-0 flex-1 p-3 sm:p-5">
             <div
                 x-show="loading"
                 x-cloak
@@ -234,7 +234,10 @@
                 <span class="h-6 w-6 animate-spin rounded-full border-2 border-[#AE7C18]/30 border-t-[#AE7C18]"></span>
             </div>
 
-            <div class="space-y-2.5 sm:space-y-3">
+            <div
+                x-show="activeRows.length > 0"
+                class="h-[340px] space-y-2.5 overflow-y-auto overscroll-contain pr-0.5 sm:h-[360px] sm:space-y-3"
+            >
                 <template x-for="(row, index) in activeRows" :key="activeTab + '-' + row.label">
                     <div class="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-[#AE7C18]/40 hover:bg-white hover:shadow-sm sm:rounded-2xl">
                         <div class="flex items-center gap-3">
@@ -300,7 +303,7 @@
                     @endif
                 </span>
                 <span>
-                    Maks. 10 baris · diurutkan dari permintaan terbanyak
+                    Maks. 5 teratas + Lainnya · diurutkan dari permintaan terbanyak
                 </span>
             </div>
         </div>

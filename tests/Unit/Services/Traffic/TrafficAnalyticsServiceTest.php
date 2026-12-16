@@ -118,6 +118,41 @@ class TrafficAnalyticsServiceTest extends TestCase
         $this->assertSame(50.0, $top['domain'][0]['percentage']);
     }
 
+    public function test_it_groups_requests_by_method_and_path_without_query_strings(): void
+    {
+        $log = $this->makeTrafficLog([
+            $this->accessLogLine(
+                '10.0.0.1',
+                $this->now->subMinutes(5),
+                'GET',
+                '/checkout/payment-status?order=1'
+            ),
+            $this->accessLogLine(
+                '10.0.0.2',
+                $this->now->subMinutes(4),
+                'GET',
+                '/checkout/payment-status?order=2'
+            ),
+            $this->accessLogLine(
+                '10.0.0.3',
+                $this->now->subMinutes(3),
+                'POST',
+                '/checkout'
+            ),
+        ]);
+
+        $result = $this->analyticsFor($log)->get('1h');
+        $paths = $result['top']['path'];
+
+        $this->assertSame('GET /checkout/payment-status', $paths[0]['label']);
+        $this->assertSame(2, $paths[0]['requests']);
+        $this->assertSame(66.7, $paths[0]['percentage']);
+
+        $this->assertSame('POST /checkout', $paths[1]['label']);
+        $this->assertSame(1, $paths[1]['requests']);
+        $this->assertSame(33.3, $paths[1]['percentage']);
+    }
+
     public function test_top_lists_are_limited_to_ten_rows(): void
     {
         $lines = [];

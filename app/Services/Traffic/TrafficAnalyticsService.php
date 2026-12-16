@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 class TrafficAnalyticsService
 {
-    private const CACHE_VERSION = 'v1';
+    private const CACHE_VERSION = 'v2';
 
     public function __construct(
         private readonly AccessLogParser $parser,
@@ -138,6 +138,7 @@ class TrafficAnalyticsService
 
         $byIp = [];
         $byMethod = [];
+        $byPath = [];
         $byHost = [];
         $byCountry = [];
 
@@ -202,6 +203,7 @@ class TrafficAnalyticsService
                 &$bucketErrors,
                 &$byIp,
                 &$byMethod,
+                &$byPath,
                 &$byHost,
                 &$byCountry,
                 &$countryCache
@@ -238,6 +240,7 @@ class TrafficAnalyticsService
                 $ip = $entry['ip'];
                 $status = $entry['status'];
                 $method = $entry['method'];
+                $path = $entry['path'];
                 $host = $entry['host'];
 
                 $requests++;
@@ -253,6 +256,9 @@ class TrafficAnalyticsService
 
                 $byIp[$ip] = ($byIp[$ip] ?? 0) + 1;
                 $byMethod[$method] = ($byMethod[$method] ?? 0) + 1;
+
+                $requestLabel = $method.' '.$path;
+                $byPath[$requestLabel] = ($byPath[$requestLabel] ?? 0) + 1;
 
                 if ($host !== null) {
                     $byHost[$host] = ($byHost[$host] ?? 0) + 1;
@@ -324,6 +330,7 @@ class TrafficAnalyticsService
                 'country' => $geoipAvailable ? $this->topList($byCountry, $requests) : [],
                 'ip' => $this->topList($byIp, $requests),
                 'method' => $this->topList($byMethod, $requests),
+                'path' => $this->topList($byPath, $requests),
                 'domain' => $this->topList($byHost, $requests),
             ],
             'meta' => [

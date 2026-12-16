@@ -108,11 +108,29 @@ class AccessLogParser
         }
 
         // Absolute-form request targets (proxy requests) carry the hostname.
+        // Normalize absolute-form request targets and extract their hostname.
         if (is_string($target) && preg_match('#^https?://#i', $target)) {
             $targetHost = parse_url($target, PHP_URL_HOST);
+            $targetPath = parse_url($target, PHP_URL_PATH);
 
             if (is_string($targetHost) && $targetHost !== '') {
                 $host = $this->normalizeHost($targetHost);
+            }
+
+            $target = is_string($targetPath) && $targetPath !== ''
+                ? $targetPath
+                : '/';
+        }
+
+        $path = '/';
+
+        if (is_string($target) && $target !== '' && $target !== '-') {
+            $parsedPath = parse_url($target, PHP_URL_PATH);
+
+            if (is_string($parsedPath) && $parsedPath !== '') {
+                $path = str_starts_with($parsedPath, '/')
+                    ? $parsedPath
+                    : '/'.$parsedPath;
             }
         }
 
@@ -121,6 +139,7 @@ class AccessLogParser
             'ip' => $ip,
             'method' => $method,
             'host' => $host,
+            'path' => $path,
             'status' => $status,
         ];
     }

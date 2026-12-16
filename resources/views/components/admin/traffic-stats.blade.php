@@ -199,46 +199,29 @@
             </p>
 
             <div
-                class="mt-4 grid w-full grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
+                class="mt-4 grid w-full grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1"
                 role="tablist"
                 aria-label="Kategori trafik tertinggi"
             >
-                <button
-                    type="button"
-                    role="tab"
-                    x-on:click="setTab('country')"
-                    :class="activeTab === 'country'
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-800'"
-                    :aria-selected="activeTab === 'country'"
-                    class="inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-all duration-200 sm:px-2.5 sm:text-xs"
-                >
-                    Negara
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    x-on:click="setTab('method')"
-                    :class="activeTab === 'method'
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-800'"
-                    :aria-selected="activeTab === 'method'"
-                    class="inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-all duration-200 sm:px-2.5 sm:text-xs"
-                >
-                    Permintaan
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    x-on:click="setTab('domain')"
-                    :class="activeTab === 'domain'
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-800'"
-                    :aria-selected="activeTab === 'domain'"
-                    class="inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-all duration-200 sm:px-2.5 sm:text-xs"
-                >
-                    Domain
-                </button>
+                @foreach([
+                    'country' => 'Negara',
+                    'ip' => 'IP',
+                    'path' => 'Permintaan',
+                    'domain' => 'Domain',
+                ] as $tabKey => $tabLabel)
+                    <button
+                        type="button"
+                        role="tab"
+                        x-on:click="setTab('{{ $tabKey }}')"
+                        :class="activeTab === '{{ $tabKey }}'
+                            ? 'bg-white text-slate-900 shadow-sm'
+                            : 'text-slate-500 hover:text-slate-800'"
+                        :aria-selected="activeTab === '{{ $tabKey }}'"
+                        class="inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-all duration-200 sm:px-2 sm:text-xs"
+                    >
+                        {{ $tabLabel }}
+                    </button>
+                @endforeach
             </div>
         </div>
 
@@ -266,7 +249,7 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center justify-between gap-2">
                                     <span
-                                        class="truncate text-xs font-bold text-slate-900 sm:text-sm"
+                                        class="min-w-0 break-words text-xs font-bold text-slate-900 sm:text-sm"
                                         :title="row.label"
                                         x-text="row.label"
                                     ></span>

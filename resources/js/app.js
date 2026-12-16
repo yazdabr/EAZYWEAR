@@ -181,7 +181,7 @@ Alpine.data('trafficDashboard', (payload = {}) => ({
     },
 
     setTab(tab) {
-        if (!['country', 'method', 'domain'].includes(tab)) {
+        if (!['country', 'ip', 'path', 'domain'].includes(tab)) {
             return;
         }
 
@@ -236,12 +236,20 @@ Alpine.data('trafficDashboard', (payload = {}) => ({
             return 'Database GeoIP lokal belum tersedia, sehingga data negara belum dapat ditampilkan.';
         }
 
+        if (this.activeTab === 'ip') {
+            return 'Belum ada alamat IP pada periode ini.';
+        }
+
         if (this.activeTab === 'domain' && meta.domain_supported === false) {
             return 'Format access log ini tidak menyediakan informasi hostname/domain.';
         }
 
         if (!this.hasTraffic) {
             return 'Belum ada permintaan pada periode ini.';
+        }
+
+        if (this.activeTab === 'ip') {
+            return 'Belum ada alamat IP pada periode ini.';
         }
 
         if (this.activeTab === 'country') {
@@ -260,8 +268,14 @@ Alpine.data('trafficDashboard', (payload = {}) => ({
     },
 
     formatPercent(value) {
-        return Number(value || 0).toLocaleString('id-ID', {
-            minimumFractionDigits: 1,
+        const percentage = Number(value || 0);
+
+        if (percentage > 0 && percentage < 1) {
+            return '<1%';
+        }
+
+        return percentage.toLocaleString('id-ID', {
+            minimumFractionDigits: percentage % 1 === 0 ? 0 : 1,
             maximumFractionDigits: 1,
         }) + '%';
     },

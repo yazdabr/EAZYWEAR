@@ -189,6 +189,50 @@ class BoothPosControllerTest extends TestCase
             ->assertSee('Transfer');
     }
 
+    public function test_pos_catalog_shows_total_stock_badge_across_all_variants(): void
+    {
+        $product = Product::create([
+            'product_code' => 'BOOTH-TOTAL-' . uniqid(),
+            'category_id' => 6,
+            'name' => 'Produk Total Stok Booth ' . uniqid(),
+            'slug' => 'produk-total-stok-booth-' . uniqid(),
+            'description' => null,
+            'material' => null,
+            'status' => 1,
+            'availability' => 'ready',
+        ]);
+
+        $stocks = [
+            'S' => 41,
+            'M' => 53,
+            'L' => 43,
+        ];
+
+        foreach ($stocks as $sizeName => $stock) {
+            $size = Size::firstOrCreate(['name' => $sizeName]);
+
+            $variant = ProductVariant::create([
+                'product_id' => $product->id,
+                'size_id' => $size->id,
+                'color_id' => null,
+                'sku' => 'BOOTH-TOTAL-' . $sizeName . '-' . uniqid(),
+                'price' => 150000,
+                'weight' => 500,
+            ]);
+
+            Inventory::create([
+                'product_variant_id' => $variant->id,
+                'stock' => $stock,
+            ]);
+        }
+
+        $this->loginAsSuperAdmin();
+
+        $this->get(route('admin.kasir'))
+            ->assertOk()
+            ->assertSee('TOTAL STOK ' . array_sum($stocks));
+    }
+
     public function test_pos_catalog_sorts_sizes_with_longsleeve_after_base_size(): void
     {
         $product = Product::create([

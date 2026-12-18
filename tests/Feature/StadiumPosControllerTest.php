@@ -6,6 +6,7 @@ use App\Models\Inventory;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Size;
 use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\User;
@@ -71,6 +72,50 @@ class StadiumPosControllerTest extends TestCase
             ->assertSee('value="TRANSFER"', false)
             ->assertSee('value="QRIS"', false)
             ->assertSee(route('admin.stadium-transactions.index'), false);
+    }
+
+    public function test_stadium_pos_catalog_shows_total_stock_badge_across_all_variants(): void
+    {
+        $product = Product::create([
+            'product_code' => 'STADIUM-TOTAL-' . uniqid(),
+            'category_id' => 6,
+            'name' => 'Produk Total Stok Stadion ' . uniqid(),
+            'slug' => 'produk-total-stok-stadion-' . uniqid(),
+            'description' => null,
+            'material' => null,
+            'status' => 1,
+            'availability' => 'ready',
+        ]);
+
+        $stocks = [
+            'S' => 61,
+            'M' => 72,
+            'L' => 83,
+        ];
+
+        foreach ($stocks as $sizeName => $stock) {
+            $size = Size::firstOrCreate(['name' => $sizeName]);
+
+            $variant = ProductVariant::create([
+                'product_id' => $product->id,
+                'size_id' => $size->id,
+                'color_id' => null,
+                'sku' => 'STADIUM-TOTAL-' . $sizeName . '-' . uniqid(),
+                'price' => 150000,
+                'weight' => 500,
+            ]);
+
+            Inventory::create([
+                'product_variant_id' => $variant->id,
+                'stock' => $stock,
+            ]);
+        }
+
+        $this->loginAsSuperAdmin();
+
+        $this->get(route('admin.kasir-stadion'))
+            ->assertOk()
+            ->assertSee('TOTAL STOK ' . array_sum($stocks));
     }
 
     public function test_stadium_pos_can_update_variant_stock(): void

@@ -90,6 +90,9 @@
                 $firstAvailable = $readyVariants->first(
                     fn ($variant) => (int) ($variant->inventory->stock ?? 0) > 0
                 );
+                $totalStock = (int) $readyVariants->sum(
+                    fn ($variant) => (int) ($variant->inventory->stock ?? 0)
+                );
                 $thumbnail = $product->images->firstWhere('is_thumbnail', true);
                 $productImage = $thumbnail && $thumbnail->image
                     ? asset('storage/' . ltrim($thumbnail->image, '/'))
@@ -122,6 +125,13 @@
                                     class="h-full w-full object-contain transition duration-300 group-hover:scale-105"
                                     onerror="this.onerror=null;this.src='{{ asset('images/products/placeholder.png') }}';"
                                 >
+                                <span
+                                    class="absolute top-2 left-2 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 shadow-xs"
+                                    title="Total stok seluruh ukuran"
+                                    aria-label="Total stok seluruh ukuran: {{ $totalStock }} pcs"
+                                >
+                                    TOTAL STOK {{ $totalStock }}
+                                </span>
                                 <span class="absolute top-2 right-2 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 shadow-xs">
                                     Ready
                                 </span>

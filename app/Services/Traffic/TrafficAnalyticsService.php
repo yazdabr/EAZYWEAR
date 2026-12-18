@@ -112,7 +112,7 @@ class TrafficAnalyticsService
             'available' => true,
             'label' => 'Middleware Laravel (sumber sementara)',
             'message' => null,
-            'limitation' => 'Sumber sementara: hanya request yang mencapai Laravel sejak middleware aktif. Request yang ditolak sebelum Laravel (misalnya aturan web server/WAF) dan aset statis tidak tercatat.',
+            'limitation' => null,
         ];
     }
 

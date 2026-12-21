@@ -131,10 +131,10 @@ class CheckoutController extends Controller
                     $customNumber = trim((string) ($cartItem['custom_number'] ?? ''));
 
                     if ($customName !== '') {
-                        if (mb_strlen($customName) > 12) {
+                        if (mb_strlen($customName) > 15) {
                             return response()->json([
                                 'success' => false,
-                                'message' => 'Nama jersey maksimal 12 karakter.',
+                                'message' => 'Nama jersey maksimal 15 karakter.',
                             ], 422);
                         }
 
@@ -566,9 +566,9 @@ class CheckoutController extends Controller
                     * Tetapi jika diisi, formatnya tetap harus valid.
                     */
                     if ($customName !== '') {
-                        if (mb_strlen($customName) > 12) {
+                        if (mb_strlen($customName) > 15) {
                             throw ValidationException::withMessages([
-                                'cart' => 'Nama jersey maksimal 12 karakter.',
+                                'cart' => 'Nama jersey maksimal 15 karakter.',
                             ]);
                         }
 

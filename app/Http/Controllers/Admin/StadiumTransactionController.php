@@ -518,7 +518,7 @@ class StadiumTransactionController extends Controller
             'items.*.custom_name' => [
                 'nullable',
                 'string',
-                'max:12',
+                'max:15',
                 'regex:/^[\pL\s]+$/u',
             ],
             'items.*.custom_number' => [
@@ -540,7 +540,7 @@ class StadiumTransactionController extends Controller
             'items.*.product_variant_id.exists' => 'Varian produk tidak ditemukan.',
             'items.*.qty.required' => 'Jumlah item wajib diisi.',
             'items.*.qty.min' => 'Jumlah item minimal 1.',
-            'items.*.custom_name.max' => 'Nama jersey maksimal 12 karakter.',
+            'items.*.custom_name.max' => 'Nama jersey maksimal 15 karakter.',
             'items.*.custom_name.regex' => 'Nama jersey hanya boleh berisi huruf dan spasi.',
             'items.*.custom_number.max' => 'Nomor punggung maksimal 2 digit.',
             'items.*.custom_number.regex' => 'Nomor punggung hanya boleh berisi angka.',

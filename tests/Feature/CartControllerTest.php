@@ -245,6 +245,61 @@ class CartControllerTest extends TestCase
         $this->assertEmpty(session('cart', []));
     }
 
+    public function test_custom_name_accepts_barito_player_korneles_howay(): void
+    {
+        $variant = $this->activeVariant();
+
+        $variant->product->update([
+            'customization_enabled' => true,
+            'customization_price' => 150000,
+        ]);
+
+        $response = $this->post(
+            route('cart.add'),
+            $this->addPayload($variant, [
+                'custom_name' => 'KORNELES HOWAY',
+                'custom_number' => '8',
+            ])
+        );
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+
+        $cart = session('cart');
+        $this->assertCount(1, $cart);
+
+        $item = array_values($cart)[0];
+
+        $this->assertSame('KORNELES HOWAY', $item['custom_name']);
+        $this->assertSame('8', $item['custom_number']);
+        $this->assertSame(
+            (float) $variant->price + 150000,
+            (float) $item['price']
+        );
+    }
+
+    public function test_custom_name_longer_than_15_characters_is_rejected(): void
+    {
+        $variant = $this->activeVariant();
+
+        $variant->product->update([
+            'customization_enabled' => true,
+            'customization_price' => 150000,
+        ]);
+
+        $response = $this->from('/product')
+            ->post(
+                route('cart.add'),
+                $this->addPayload($variant, [
+                    'custom_name' => 'KORNELES HOWAYYY',
+                ])
+            );
+
+        $response->assertRedirect('/product');
+        $response->assertSessionHasErrors('custom_name');
+        $this->assertEmpty(session('cart', []));
+    }
+
     public function test_longsleeve_on_applies_database_fee(): void
     {
         $variant = $this->activeVariant();

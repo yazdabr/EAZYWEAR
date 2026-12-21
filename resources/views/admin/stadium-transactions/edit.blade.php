@@ -272,9 +272,9 @@
                                             x-model="item.custom_name"
                                             :name="`items[${index}][custom_name]`"
                                             type="text"
-                                            maxlength="12"
+                                            maxlength="15"
                                             :disabled="!item.nns"
-                                            placeholder="Maksimal 12 huruf"
+                                            placeholder="Maksimal 15 huruf"
                                             class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm uppercase transition focus:border-[#AE7C18] focus:outline-none focus:ring-4 focus:ring-[#AE7C18]/10 disabled:bg-slate-100"
                                         >
                                     </div>

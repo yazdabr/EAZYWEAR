@@ -285,7 +285,7 @@
                     <input
                         x-model="item.custom_name" @input="item.custom_name = item.custom_name.toLocaleUpperCase()"
                         type="text"
-                        maxlength="12"
+                        maxlength="15"
                         pattern="[A-Za-zÀ-ÿ\s]+"
                         placeholder="Masukkan nama jersey"
                         required
@@ -372,7 +372,7 @@
                                     <input
                                         x-model="item.custom_name" @input="item.custom_name = item.custom_name.toLocaleUpperCase()"
                                         type="text"
-                                        maxlength="12"
+                                        maxlength="15"
                                         pattern="[A-Za-zÀ-ÿ\s]+"
                                         placeholder="Masukkan nama jersey"
                                         required

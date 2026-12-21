@@ -404,16 +404,20 @@ class CheckoutControllerTest extends TestCase
 
     public function test_checkout_creates_pending_transaction_with_va(): void
     {
+        $variant = ProductVariant::query()
+            ->whereHas('product', function ($query) {
+                $query->where('status', true);
+            })
+            ->firstOrFail();
 
-    $variant = ProductVariant::query()
-        ->whereHas('product', function ($query) {
-            $query->where('status', true);
-        })
-        ->firstOrFail();
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
 
-    $variant->update([
-        'weight' => 250,
-    ]);
+        $variant->update([
+            'weight' => 250,
+        ]);
 
         Inventory::query()
             ->where('product_variant_id', $variant->id)
@@ -499,6 +503,11 @@ class CheckoutControllerTest extends TestCase
                 $query->where('status', true);
             })
             ->firstOrFail();
+
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
 
         $variant->update([
             'weight' => 250,
@@ -587,6 +596,11 @@ class CheckoutControllerTest extends TestCase
                 $query->where('status', true);
             })
             ->firstOrFail();
+
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
 
         $variant->update([
             'weight' => 250,
@@ -691,6 +705,11 @@ class CheckoutControllerTest extends TestCase
         $quantityB = 3;
 
         foreach ($variants as $variant) {
+            $variant->product->update([
+                'availability' => 'pre_order',
+                'pre_order_closed' => false,
+            ]);
+
             $variant->update([
                 'weight' => 250,
             ]);
@@ -866,6 +885,11 @@ class CheckoutControllerTest extends TestCase
             })
             ->firstOrFail();
 
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
+
         $variant->update([
             'weight' => 250,
         ]);
@@ -944,6 +968,11 @@ class CheckoutControllerTest extends TestCase
                     $query->where('status', true);
                 })
                 ->firstOrFail();
+
+            $variant->product->update([
+                'availability' => 'pre_order',
+                'pre_order_closed' => false,
+            ]);
 
             $variant->update([
                 'weight' => 250,
@@ -1080,6 +1109,11 @@ class CheckoutControllerTest extends TestCase
             })
             ->firstOrFail();
 
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
+
         $variant->update([
             'weight' => 250,
         ]);
@@ -1181,6 +1215,11 @@ class CheckoutControllerTest extends TestCase
             })
             ->firstOrFail();
 
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
+
         $variant->update([
             'weight' => 250,
         ]);
@@ -1267,6 +1306,11 @@ class CheckoutControllerTest extends TestCase
             })
             ->firstOrFail();
 
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
+
         $variant->update([
             'weight' => 250,
         ]);
@@ -1346,6 +1390,9 @@ class CheckoutControllerTest extends TestCase
             ->firstOrFail();
 
         $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+            'ready_stock_closed' => false,
             'customization_enabled' => $enabled,
             'customization_price' => $price,
         ]);
@@ -1735,6 +1782,40 @@ class CheckoutControllerTest extends TestCase
 
         $this->assertSame('ANNUR HAS', $item->custom_name);
         $this->assertSame('21', (string) $item->custom_number);
+
+        $expectedPrice = (float) $variant->price + 125000;
+
+        $this->assertSame($expectedPrice, (float) $item->price);
+        $this->assertSame($expectedPrice, (float) $transaction->subtotal);
+    }
+
+    public function test_checkout_saves_barito_player_korneles_howay_name_and_number(): void
+    {
+        $variant = $this->customizationVariant(true, 125000);
+
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
+        $variant = $variant->fresh(['product']);
+
+        $response = $this->customizationCheckout(
+            $variant,
+            'korneles-howay-test@test.com',
+            'KORNELES HOWAY',
+            '8'
+        );
+
+        $response->assertRedirect(route('checkout.success'));
+
+        $transaction = Transaction::query()
+            ->where('shipping_email', 'korneles-howay-test@test.com')
+            ->firstOrFail();
+
+        $item = $transaction->items()->firstOrFail();
+
+        $this->assertSame('KORNELES HOWAY', $item->custom_name);
+        $this->assertSame('8', (string) $item->custom_number);
 
         $expectedPrice = (float) $variant->price + 125000;
 
@@ -2374,13 +2455,7 @@ class CheckoutControllerTest extends TestCase
 
     public function test_shipping_rates_rejects_closed_pre_order_product(): void
     {
-        $variant = ProductVariant::query()
-            ->with('product')
-            ->whereHas('product', function ($query) {
-                $query->where('status', true);
-                $query->where('availability', 'pre_order');
-            })
-            ->firstOrFail();
+        $variant = $this->createPreOrderVariantForCustomPickupTest();
 
         $variant->product->update([
             'pre_order_closed' => true,
@@ -2414,13 +2489,7 @@ class CheckoutControllerTest extends TestCase
 
     public function test_checkout_rejects_closed_pre_order_product(): void
     {
-        $variant = ProductVariant::query()
-            ->with('product')
-            ->whereHas('product', function ($query) {
-                $query->where('status', true);
-                $query->where('availability', 'pre_order');
-            })
-            ->firstOrFail();
+        $variant = $this->createPreOrderVariantForCustomPickupTest();
 
         $variant->product->update([
             'pre_order_closed' => true,
@@ -2490,6 +2559,11 @@ class CheckoutControllerTest extends TestCase
                 $query->where('status', true);
             })
             ->firstOrFail();
+
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
 
         $variant->update([
             'weight' => 250,
@@ -2581,6 +2655,11 @@ class CheckoutControllerTest extends TestCase
             })
             ->firstOrFail();
 
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
+
         $variant->update([
             'weight' => 250,
         ]);
@@ -2655,6 +2734,11 @@ class CheckoutControllerTest extends TestCase
                 $query->where('status', true);
             })
             ->firstOrFail();
+
+        $variant->product->update([
+            'availability' => 'pre_order',
+            'pre_order_closed' => false,
+        ]);
 
         $variant->update([
             'weight' => 250,
@@ -2819,13 +2903,15 @@ class CheckoutControllerTest extends TestCase
     {
         $variant = ProductVariant::query()
             ->whereHas('product', function ($query) {
-                $query->where('status', true)
-                    ->where('availability', 'pre_order');
+                $query->where('status', true);
             })
             ->with('product')
             ->firstOrFail();
 
-        $variant->product->update(['availability' => 'ready']);
+        $variant->product->update([
+            'availability' => 'ready',
+            'ready_stock_closed' => false,
+        ]);
 
         Inventory::query()
             ->where('product_variant_id', $variant->id)
@@ -2895,13 +2981,7 @@ class CheckoutControllerTest extends TestCase
 
     public function test_checkout_mixed_ready_and_pre_order_uses_one_transaction_and_separate_fulfillments(): void
     {
-        $preOrderVariant = ProductVariant::query()
-            ->whereHas('product', function ($query) {
-                $query->where('status', true)
-                    ->where('availability', 'pre_order');
-            })
-            ->with('product')
-            ->firstOrFail();
+        $preOrderVariant = $this->createPreOrderVariantForCustomPickupTest();
 
         $readyProduct = \App\Models\Product::create([
             'product_code' => 'TEST-READY-MIXED',
@@ -3088,12 +3168,7 @@ class CheckoutControllerTest extends TestCase
 
     public function test_checkout_mixed_ready_and_pre_order_combined_uses_one_shipment_and_one_shipping_cost(): void
     {
-        $preOrderVariant = ProductVariant::query()
-            ->whereHas('product', fn ($query) => $query
-                ->where('status', true)
-                ->where('availability', 'pre_order'))
-            ->with('product')
-            ->firstOrFail();
+        $preOrderVariant = $this->createPreOrderVariantForCustomPickupTest();
 
         $readyProduct = \App\Models\Product::create([
             'product_code' => 'TEST-READY-COMBINED',

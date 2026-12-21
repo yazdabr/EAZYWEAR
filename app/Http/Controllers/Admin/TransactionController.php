@@ -505,7 +505,7 @@ class TransactionController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
-            'items.*.custom_name' => ['required', 'string', 'max:12', 'regex:/^[\pL\s]+$/u'],
+            'items.*.custom_name' => ['required', 'string', 'max:15', 'regex:/^[\pL\s]+$/u'],
             'items.*.custom_number' => ['required', 'string', 'max:2', 'regex:/^[0-9]{1,2}$/'],
         ], [
             'customer.name.required' => 'Nama pelanggan wajib diisi.',
@@ -519,7 +519,7 @@ class TransactionController extends Controller
             'items.required' => 'Minimal satu produk harus dipilih.',
             'items.min' => 'Minimal satu produk harus dipilih.',
             'items.*.custom_name.required' => 'Nama jersey wajib diisi.',
-            'items.*.custom_name.max' => 'Nama jersey maksimal 12 karakter.',
+            'items.*.custom_name.max' => 'Nama jersey maksimal 15 karakter.',
             'items.*.custom_name.regex' => 'Nama jersey hanya boleh berisi huruf dan spasi.',
             'items.*.custom_number.required' => 'Nomor punggung wajib diisi.',
             'items.*.custom_number.max' => 'Nomor punggung maksimal 2 digit.',

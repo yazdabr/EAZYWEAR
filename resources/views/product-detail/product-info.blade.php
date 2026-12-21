@@ -268,22 +268,50 @@
                         {{-- *JERSEY CUSTOMIZATION* --}}
                         <div x-show="customizationEnabled" x-cloak class="mt-5 sm:mt-6">
                             {{-- *CUSTOMIZATION NOTICE* --}}
-                            <div class="mb-4 rounded-2xl border border-[#AE7C18]/20 bg-[#AE7C18]/5 p-3.5 transition-opacity duration-200 sm:p-4" :class="(preOrderClosed || readyStockClosed) ? 'border-gray-200 bg-gray-100 opacity-60' : ''">
+                            <div class="mb-4 rounded-2xl border border-[#AE7C18]/20 bg-[#AE7C18]/5 p-3.5 transition-opacity duration-200 sm:p-4"
+                                :class="(preOrderClosed || readyStockClosed) ? 'border-gray-200 bg-gray-100 opacity-60' : ''">
                                 <div class="flex items-start gap-2.5">
                                     <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#AE7C18]/10 text-[#AE7C18]">
                                         <x-heroicon-o-information-circle class="h-4 w-4"/>
                                     </div>
+
                                     <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-900 sm:text-sm">Custom Nama & Nomor</p>
-                                        <p class="mt-1 text-[10px] leading-relaxed text-slate-600 sm:text-xs">Opsional. Isi nama atau nomor untuk custom jersey.</p>
+                                        <p class="text-xs font-bold text-slate-900 sm:text-sm">
+                                            Custom Nama & Nomor
+                                        </p>
+
+                                        <p class="mt-1 text-[10px] leading-relaxed text-slate-600 sm:text-xs">
+                                            Opsional. Isi nama atau nomor untuk custom jersey.
+                                        </p>
+
                                         <div class="mt-2 space-y-1 text-[10px] font-medium sm:text-xs">
-                                            <p class="text-slate-600">Biaya custom: <span class="font-bold text-[#AE7C18]" x-text="'+ Rp ' + Number(customizationPrice).toLocaleString('id-ID')"></span></p>
-                                            <p class="text-[10px] leading-relaxed text-slate-500 sm:text-xs">Biaya hanya dikenakan jika nama atau nomor diisi.</p>
+                                            <template x-if="Number(customizationPrice) === 0">
+                                                <p class="font-bold text-emerald-600">
+                                                    Gratis Pemasangan Nameset!
+                                                </p>
+                                            </template>
+
+                                            <template x-if="Number(customizationPrice) > 0">
+                                                <p class="text-slate-600">
+                                                    Biaya custom:
+                                                    <span
+                                                        class="font-bold text-[#AE7C18]"
+                                                        x-text="'+ Rp ' + Number(customizationPrice).toLocaleString('id-ID')">
+                                                    </span>
+                                                </p>
+                                            </template>
+
+                                            <p class="text-[10px] leading-relaxed text-slate-500 sm:text-xs"
+                                                x-text="Number(customizationPrice) === 0
+                                                    ? 'Gratis pemasangan nameset pada jersey Stadium Version Sampai Besok.'
+                                                    : 'Biaya hanya dikenakan jika nama atau nomor diisi.'">
+                                            </p>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             {{-- *CUSTOMIZATION INPUTS* --}}
+
 
                             {{-- PILIH PEMAIN BARITO PUTERA & RESET --}}
                             <div class="relative z-30 mb-4">

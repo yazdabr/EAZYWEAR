@@ -125,6 +125,23 @@ class InstagramGiveawayService
             $mainPages++;
 
             $pageData = $response['data'] ?? [];
+            $nextUrl = data_get($response, 'paging.next');
+            $afterCursor = data_get($response, 'paging.cursors.after');
+
+            Log::info('Instagram Giveaway pagination page', [
+                'page' => $mainPages,
+                'items_received' => count($pageData),
+                'has_next' => !empty($nextUrl),
+                'has_after_cursor' => !empty($afterCursor),
+                'first_comment_id' => data_get($pageData, '0.id'),
+                'last_comment_id' => data_get($pageData, (string) (count($pageData) - 1) . '.id'),
+                'reply_counts' => array_map(
+                    fn ($item) => count(data_get($item, 'replies.data', [])),
+                    $pageData
+                ),
+            ]);
+
+            $pageData = $response['data'] ?? [];
             $rawMainComments += count($pageData);
 
             foreach ($pageData as $comment) {

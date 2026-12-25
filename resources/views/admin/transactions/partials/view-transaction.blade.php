@@ -275,8 +275,26 @@
                             <span class="font-semibold text-slate-800" x-text="formatCurrency(transaction.discount)"></span>
                         </div>
 
+                        <template x-if="Number(transaction.shippingSubsidy) > 0">
+                            <div>
+                                <div class="flex items-center justify-between text-slate-500">
+                                    <span>Ongkos Kirim Biteship</span>
+                                    <span class="font-semibold text-slate-800" x-text="formatCurrency(transaction.originalShippingCost)"></span>
+                                </div>
+                                <div class="mt-2 flex items-center justify-between text-emerald-600">
+                                    <span>
+                                        Subsidi Ongkir
+                                        <template x-if="Number(transaction.shippingDiscountPercentage) > 0">
+                                            <span x-text="'(' + formatPercentage(transaction.shippingDiscountPercentage) + '%)'"></span>
+                                        </template>
+                                    </span>
+                                    <span class="font-semibold" x-text="'-' + formatCurrency(transaction.shippingSubsidy)"></span>
+                                </div>
+                            </div>
+                        </template>
+
                         <div class="flex items-center justify-between text-slate-500">
-                            <span>Ongkos Kirim</span>
+                            <span x-text="Number(transaction.shippingSubsidy) > 0 ? 'Ongkir Dibayar Pelanggan' : 'Ongkos Kirim'"></span>
                             <span class="font-semibold text-slate-800" x-text="formatCurrency(transaction.shipping)"></span>
                         </div>
 
@@ -364,12 +382,21 @@ document.addEventListener('alpine:init', () => {
             subtotal: 0,
             discount: 0,
             shipping: 0,
+            originalShippingCost: 0,
+            shippingSubsidy: 0,
+            shippingDiscountPercentage: 0,
             total: 0,
             items: []
         },
 
         formatCurrency(value) {
             return 'Rp. ' + Number(value || 0).toLocaleString('id-ID');
+        },
+
+        formatPercentage(value) {
+            return Number(value || 0).toLocaleString('id-ID', {
+                maximumFractionDigits: 2
+            });
         },
 
         openDrawer(data) {
@@ -395,6 +422,9 @@ document.addEventListener('alpine:init', () => {
                 subtotal: data?.subtotal ?? 0,
                 discount: data?.discount ?? 0,
                 shipping: data?.shipping ?? 0,
+                originalShippingCost: data?.original_shipping_cost ?? data?.shipping ?? 0,
+                shippingSubsidy: data?.shipping_subsidy ?? 0,
+                shippingDiscountPercentage: data?.shipping_discount_percentage ?? 0,
                 total: data?.total ?? 0,
                 items: Array.isArray(data?.items) ? data.items : []
             };

@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-Dsa6d7eT.css",
+    "file": "assets/app-C2mcVT0t.css",
     "name": "app",
     "names": [
       "app.css"
@@ -15,7 +15,7 @@
     "isEntry": true
   },
   "resources/js/checkout.js": {
-    "file": "assets/checkout-BPzfT5LR.js",
+    "file": "assets/checkout-C8QX7lOW.js",
     "name": "checkout",
     "src": "resources/js/checkout.js",
     "isEntry": true

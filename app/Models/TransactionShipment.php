@@ -25,6 +25,8 @@ class TransactionShipment extends Model
         'shipment_type',
         'shipping_method',
         'shipping_cost',
+        'original_shipping_cost',
+        'shipping_subsidy',
         'pickup_date',
         'pickup_time_start',
         'pickup_time_end',
@@ -53,6 +55,8 @@ class TransactionShipment extends Model
     {
         return [
             'shipping_cost' => 'decimal:2',
+            'original_shipping_cost' => 'integer',
+            'shipping_subsidy' => 'integer',
             'pickup_date' => 'date',
             'shipping_latitude' => 'decimal:7',
             'shipping_longitude' => 'decimal:7',

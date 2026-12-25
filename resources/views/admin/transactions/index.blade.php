@@ -22,6 +22,14 @@
 
         {{-- AKSI UTAMA --}}
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button type="button"
+                @click="$dispatch('open-shipping-discount-modal')"
+                class="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 active:scale-95 sm:px-5"
+                title="Atur diskon ongkir">
+                <x-heroicon-o-truck class="h-5 w-5"/>
+                <span>Diskon Ongkir</span>
+            </button>
+
             <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-production-export-modal'))"
                 class="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 active:scale-95 sm:px-5"
                 title="Ekspor data produksi ke Excel">
@@ -529,6 +537,7 @@
 @include('admin.transactions.partials.view-transaction')
 @include('admin.transactions.partials.delete-transaction')
 @include('admin.transactions.partials.hide-status-dialog')
+@include('admin.transactions.partials.shipping-discount-dialog')
 @include('admin.transactions.partials.production-export-dialog')
 @include('admin.transactions.partials.process-all-orders-dialog')
 

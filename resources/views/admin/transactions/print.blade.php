@@ -314,10 +314,30 @@
                     <span>Subtotal</span>
                     <span class="font-bold text-slate-900">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</span>
                 </div>
-                <div class="flex justify-between text-[10.5px] text-slate-700 font-medium">
-                    <span>Ongkir</span>
-                    <span class="font-bold text-slate-900">Rp {{ number_format($transaction->shipping, 0, ',', '.') }}</span>
-                </div>
+                @if((int) ($transaction->shipping_subsidy ?? 0) > 0)
+                    <div class="flex justify-between text-[10.5px] text-slate-700 font-medium">
+                        <span>Ongkir Biteship</span>
+                        <span class="font-bold text-slate-900">Rp {{ number_format($transaction->original_shipping_cost ?? $transaction->actual_shipping_cost ?? $transaction->shipping, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between text-[10.5px] text-emerald-700 font-medium">
+                        <span>
+                            Diskon Ongkir
+                            @if((float) ($transaction->shipping_discount_percentage ?? 0) > 0)
+                                ({{ rtrim(rtrim(number_format((float) $transaction->shipping_discount_percentage, 2, ',', '.'), '0'), ',') }}%)
+                            @endif
+                        </span>
+                        <span class="font-bold">-Rp {{ number_format($transaction->shipping_subsidy, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between text-[10.5px] text-slate-700 font-medium">
+                        <span>Ongkir Dibayar Pelanggan</span>
+                        <span class="font-bold text-slate-900">Rp {{ number_format($transaction->shipping, 0, ',', '.') }}</span>
+                    </div>
+                @else
+                    <div class="flex justify-between text-[10.5px] text-slate-700 font-medium">
+                        <span>Ongkir</span>
+                        <span class="font-bold text-slate-900">Rp {{ number_format($transaction->shipping, 0, ',', '.') }}</span>
+                    </div>
+                @endif
                 @if($transaction->discount > 0)
                 <div class="flex justify-between text-[10.5px] text-slate-700 font-medium">
                     <span>Diskon</span>

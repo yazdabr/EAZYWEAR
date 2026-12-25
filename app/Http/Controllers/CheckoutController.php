@@ -17,6 +17,7 @@ use App\Services\FulfillmentHoldService;
 use App\Services\FulfillmentSlotService;
 use App\Services\QrisQrCodeService;
 use App\Services\DokuMinimarketService;
+use App\Services\ShippingDiscountService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,7 +98,11 @@ class CheckoutController extends Controller
         }
     }
 
-    public function shippingRates(Request $request, BiteshipService $biteshipService): JsonResponse
+    public function shippingRates(
+        Request $request,
+        BiteshipService $biteshipService,
+        ShippingDiscountService $shippingDiscountService
+    ): JsonResponse
     {
         $validated = $request->validate([
             'shipping_postal_code' => ['required', 'string', 'max:10'],
@@ -279,7 +284,19 @@ class CheckoutController extends Controller
                 'items' => $items,
             ]);
 
-            return response()->json(['success' => true, 'data' => $result['rates'] ?? []]);
+            $rates = collect($result['rates'] ?? [])
+                ->map(fn (array $rate) => $shippingDiscountService->applyToRate($rate))
+                ->values()
+                ->all();
+
+            return response()->json([
+                'success' => true,
+                'data' => $rates,
+                'shipping_discount' => [
+                    'enabled' => $shippingDiscountService->isEnabled(),
+                    'percentage' => $shippingDiscountService->discountPercentage(),
+                ],
+            ]);
         } catch (\RuntimeException $e) {
             if ($e->getCode() >= 400 && $e->getCode() < 600) {
                 report($e);
@@ -422,7 +439,8 @@ class CheckoutController extends Controller
         BiteshipService $biteshipService,
         FulfillmentDateService $fulfillmentDateService,
         FulfillmentSlotService $fulfillmentSlotService,
-        FulfillmentHoldService $fulfillmentHoldService
+        FulfillmentHoldService $fulfillmentHoldService,
+        ShippingDiscountService $shippingDiscountService
     ): RedirectResponse
     {
         $validated = $request->validate([
@@ -518,7 +536,8 @@ class CheckoutController extends Controller
                 $biteshipService,
                 $fulfillmentDateService,
                 $fulfillmentSlotService,
-                $fulfillmentHoldService
+                $fulfillmentHoldService,
+                $shippingDiscountService
             ) {
                 if (
                     $validated['payment_method'] === 'VA'
@@ -764,6 +783,9 @@ class CheckoutController extends Controller
                     $courierCode = null;
                     $courierServiceCode = null;
                     $shippingCost = 0;
+                    $originalShippingCost = 0;
+                    $shippingSubsidy = 0;
+                    $shippingDiscountPercentage = 0;
                     $pickupDate = null;
                     $pickupTimeStart = null;
                     $pickupTimeEnd = null;
@@ -822,9 +844,23 @@ class CheckoutController extends Controller
                             ]);
                         }
 
-                        $shippingCost = (
-                            $fulfillmentMode === 'combined' && $groupType === 'ready'
-                        ) ? 0 : (int) ($selectedRate['price'] ?? 0);
+                        if (
+                            $fulfillmentMode === 'combined'
+                            && $groupType === 'ready'
+                        ) {
+                            // Ongkir gabungan dihitung satu kali pada kelompok Pre-order.
+                            $originalShippingCost = 0;
+                            $shippingCost = 0;
+                            $shippingSubsidy = 0;
+                            $shippingDiscountPercentage = 0;
+                        } else {
+                            $originalShippingCost = max(0, (int) ($selectedRate['price'] ?? 0));
+                            $discount = $shippingDiscountService->calculate($originalShippingCost);
+
+                            $shippingCost = $discount['customer'];
+                            $shippingSubsidy = $discount['subsidy'];
+                            $shippingDiscountPercentage = $discount['percentage'];
+                        }
                     } else {
                         $pickupDate = $validated[$inputPrefix . '_pickup_date'] ?? null;
                         $pickupTimeStart = $validated[$inputPrefix . '_pickup_time_start'] ?? null;
@@ -944,6 +980,9 @@ class CheckoutController extends Controller
                         'group_type' => $groupType,
                         'shipping_method' => $shippingMethod,
                         'shipping_cost' => $shippingCost,
+                        'original_shipping_cost' => $originalShippingCost,
+                        'shipping_subsidy' => $shippingSubsidy,
+                        'shipping_discount_percentage' => $shippingDiscountPercentage,
                         'fulfillment_date' => $fulfillmentDate,
                         'pickup_date' => $shippingMethod === 'Ambil di Tempat' ? $pickupDate : null,
                         'pickup_time_start' => $shippingMethod === 'Ambil di Tempat' ? $pickupTimeStart : null,
@@ -954,6 +993,9 @@ class CheckoutController extends Controller
                 }
 
                 $shipping = (int) collect($groupDetails)->sum('shipping_cost');
+                $originalShipping = (int) collect($groupDetails)->sum('original_shipping_cost');
+                $shippingSubsidy = (int) collect($groupDetails)->sum('shipping_subsidy');
+                $shippingDiscountPercentage = (float) collect($groupDetails)->max('shipping_discount_percentage');
                 $legacyGroupType = isset($groupDetails['pre_order']) ? 'pre_order' : 'ready';
                 $legacyGroup = $groupDetails[$legacyGroupType];
                 $fulfillmentDate = $legacyGroup['fulfillment_date'];
@@ -982,6 +1024,9 @@ class CheckoutController extends Controller
                     'subtotal' => $subtotal,
                     'discount' => $discount,
                     'shipping' => $shipping,
+                    'original_shipping_cost' => $originalShipping,
+                    'shipping_subsidy' => $shippingSubsidy,
+                    'shipping_discount_percentage' => $shippingDiscountPercentage,
                     'fulfillment_mode' => $fulfillmentMode,
                     'total' => $total,
                     'status' => 'PENDING',
@@ -1015,6 +1060,8 @@ class CheckoutController extends Controller
                         'group_type' => $groupType,
                         'shipping_method' => $details['shipping_method'],
                         'shipping_cost' => $fulfillmentMode === 'combined' ? 0 : $details['shipping_cost'],
+                        'original_shipping_cost' => $fulfillmentMode === 'combined' ? 0 : $details['original_shipping_cost'],
+                        'shipping_subsidy' => $fulfillmentMode === 'combined' ? 0 : $details['shipping_subsidy'],
                         'fulfillment_date' => $details['fulfillment_date']->toDateString(),
                         'pickup_date' => $details['pickup_date'],
                         'pickup_time_start' => $details['pickup_time_start'],
@@ -1095,6 +1142,8 @@ class CheckoutController extends Controller
                         'shipment_type' => 'combined',
                         'shipping_method' => $shipmentDetails['shipping_method'],
                         'shipping_cost' => $shipping,
+                        'original_shipping_cost' => $originalShipping,
+                        'shipping_subsidy' => $shippingSubsidy,
                         'pickup_date' => $shipmentDetails['pickup_date'],
                         'pickup_time_start' => $shipmentDetails['pickup_time_start'],
                         'pickup_time_end' => $shipmentDetails['pickup_time_end'],
@@ -1121,6 +1170,8 @@ class CheckoutController extends Controller
                             'shipment_type' => 'separate',
                             'shipping_method' => $details['shipping_method'],
                             'shipping_cost' => $details['shipping_cost'],
+                            'original_shipping_cost' => $details['original_shipping_cost'],
+                            'shipping_subsidy' => $details['shipping_subsidy'],
                             'pickup_date' => $details['pickup_date'],
                             'pickup_time_start' => $details['pickup_time_start'],
                             'pickup_time_end' => $details['pickup_time_end'],

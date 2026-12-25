@@ -588,12 +588,33 @@ $currentStatus = $statusMap[$currentHistory?->status ?? $transaction->status] ??
         <p class="mt-1">Kode pos tujuan diperbarui menjadi 70238. Tarif aktual J&T EZ adalah Rp 9.000. Selisih biaya pengiriman ditanggung Eazywear dan tidak ada tagihan tambahan kepada pelanggan.</p>
     </div>
 @else
-    <div class="flex justify-between gap-3 text-slate-600">
-        <span>Biaya Pengiriman</span>
-        <span class="font-medium text-slate-900 text-right">
-            Rp {{ number_format($transaction->shipping, 0, ',', '.') }}
-        </span>
-    </div>
+    @if((int) ($transaction->shipping_subsidy ?? 0) > 0)
+        <div class="flex justify-between gap-3 text-slate-600">
+            <span>Biaya Pengiriman</span>
+            <span class="font-medium text-slate-900 text-right">
+                <span class="block">Rp {{ number_format($transaction->shipping, 0, ',', '.') }}</span>
+                <span class="block text-[10px] font-normal text-gray-400 line-through">Rp {{ number_format($transaction->original_shipping_cost ?? $transaction->actual_shipping_cost ?? $transaction->shipping, 0, ',', '.') }}</span>
+            </span>
+        </div>
+        <div class="flex justify-between gap-3 text-emerald-600">
+            <span>
+                Diskon Ongkir
+                @if((float) ($transaction->shipping_discount_percentage ?? 0) > 0)
+                    ({{ rtrim(rtrim(number_format((float) $transaction->shipping_discount_percentage, 2, ',', '.'), '0'), ',') }}%)
+                @endif
+            </span>
+            <span class="font-medium text-right">
+                -Rp {{ number_format($transaction->shipping_subsidy, 0, ',', '.') }}
+            </span>
+        </div>
+    @else
+        <div class="flex justify-between gap-3 text-slate-600">
+            <span>Biaya Pengiriman</span>
+            <span class="font-medium text-slate-900 text-right">
+                Rp {{ number_format($transaction->shipping, 0, ',', '.') }}
+            </span>
+        </div>
+    @endif
 @endif
 
                             <div class="border-t border-slate-100 pt-3 mt-3 flex items-center justify-between gap-3">

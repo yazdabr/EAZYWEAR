@@ -25,6 +25,7 @@ use App\Mail\OrderProcessingMail;
 use App\Services\FulfillmentHoldService;
 use App\Models\FulfillmentHold;
 use App\Services\BiteshipService;
+use App\Services\ShippingDiscountService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -197,6 +198,9 @@ class TransactionController extends Controller
                 'subtotal' => (float) $transaction->subtotal,
                 'discount' => (float) $transaction->discount,
                 'shipping' => (float) $transaction->shipping,
+                'original_shipping_cost' => (float) ($transaction->original_shipping_cost ?? $transaction->actual_shipping_cost ?? $transaction->shipping),
+                'shipping_subsidy' => (float) ($transaction->shipping_subsidy ?? 0),
+                'shipping_discount_percentage' => (float) ($transaction->shipping_discount_percentage ?? 0),
                 'total' => (float) $transaction->total,
                 'source' => $transaction->source,
                 'items' => $transaction->items->map(function ($item) {
@@ -339,6 +343,7 @@ class TransactionController extends Controller
             'completedGrowth' => $completedGrowth,
             'jerseyVersion' => $jerseyVersion,
             'jerseyQuantity' => $jerseyQuantity,
+            'shippingDiscount' => app(ShippingDiscountService::class)->setting(),
         ]);
     }
 
@@ -432,6 +437,31 @@ class TransactionController extends Controller
         return redirect()
             ->route('admin.transactions')
             ->with('success', 'Pengaturan status transaksi berhasil disimpan.');
+    }
+
+    public function updateShippingDiscount(
+        Request $request,
+        ShippingDiscountService $shippingDiscountService
+    ) {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'percentage' => ['required', 'numeric', 'between:0,100'],
+        ], [
+            'enabled.required' => 'Status diskon ongkir wajib dipilih.',
+            'enabled.boolean' => 'Status diskon ongkir tidak valid.',
+            'percentage.required' => 'Persentase diskon ongkir wajib diisi.',
+            'percentage.numeric' => 'Persentase diskon ongkir harus berupa angka.',
+            'percentage.between' => 'Persentase diskon ongkir harus di antara 0 dan 100.',
+        ]);
+
+        $shippingDiscountService->update(
+            $request->boolean('enabled'),
+            (float) $validated['percentage']
+        );
+
+        return redirect()
+            ->route('admin.transactions')
+            ->with('success', 'Pengaturan diskon ongkir berhasil disimpan.');
     }
 
     public function customerSearch(Request $request)
@@ -2166,7 +2196,9 @@ class TransactionController extends Controller
             'transaction_id' => $transaction->id,
             'shipment_type' => 'legacy',
             'shipping_method' => $transaction->shipping_method,
-            'shipping_cost' => $transaction->actual_shipping_cost ?? $transaction->shipping,
+            'shipping_cost' => $transaction->shipping,
+            'original_shipping_cost' => $transaction->original_shipping_cost ?? $transaction->actual_shipping_cost ?? $transaction->shipping,
+            'shipping_subsidy' => $transaction->shipping_subsidy ?? 0,
             'shipping_name' => $transaction->shipping_name,
             'shipping_email' => $transaction->shipping_email,
             'shipping_phone' => $transaction->shipping_phone,
@@ -2220,6 +2252,8 @@ class TransactionController extends Controller
             'shipment_type' => 'fulfillment',
             'shipping_method' => $fulfillment->shipping_method,
             'shipping_cost' => $fulfillment->shipping_cost,
+            'original_shipping_cost' => $fulfillment->original_shipping_cost ?? $fulfillment->shipping_cost,
+            'shipping_subsidy' => $fulfillment->shipping_subsidy ?? 0,
             'shipping_name' => $fulfillment->shipping_name ?: $transaction->shipping_name,
             'shipping_email' => $fulfillment->shipping_email ?: $transaction->shipping_email,
             'shipping_phone' => $fulfillment->shipping_phone ?: $transaction->shipping_phone,

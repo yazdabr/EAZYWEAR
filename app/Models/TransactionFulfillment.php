@@ -27,6 +27,8 @@ class TransactionFulfillment extends Model
         'group_type',
         'shipping_method',
         'shipping_cost',
+        'original_shipping_cost',
+        'shipping_subsidy',
         'fulfillment_date',
         'pickup_date',
         'pickup_time_start',
@@ -56,6 +58,8 @@ class TransactionFulfillment extends Model
     {
         return [
             'shipping_cost' => 'decimal:2',
+            'original_shipping_cost' => 'integer',
+            'shipping_subsidy' => 'integer',
             'fulfillment_date' => 'date',
             'pickup_date' => 'date',
             'shipping_latitude' => 'decimal:7',

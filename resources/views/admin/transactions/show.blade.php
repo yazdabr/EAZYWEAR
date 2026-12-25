@@ -473,6 +473,12 @@ $currentStatus = $statusMap[$latestHistory?->status ?? ''] ?? ['label' => $trans
                                 <div class="rounded-xl border border-slate-300 bg-white p-3">
                                     <p class="text-[12px] font-semibold uppercase text-slate-400">Ongkos kirim</p>
                                     <p class="mt-1 text-sm font-bold text-slate-900">Rp{{ number_format((float) $shipment->shipping_cost, 0, ',', '.') }}</p>
+                                    @if((int) ($shipment->shipping_subsidy ?? 0) > 0)
+                                        <p class="mt-1 text-[10px] leading-4 text-slate-500">
+                                            Biteship Rp{{ number_format((float) ($shipment->original_shipping_cost ?? $shipment->shipping_cost), 0, ',', '.') }}
+                                            · Subsidi Rp{{ number_format((float) $shipment->shipping_subsidy, 0, ',', '.') }}
+                                        </p>
+                                    @endif
                                 </div>
                                 <div class="rounded-xl border border-slate-300 bg-white p-3">
                                     <p class="text-[12px] font-semibold uppercase text-slate-400">Kurir / layanan</p>
@@ -730,6 +736,12 @@ $currentStatus = $statusMap[$latestHistory?->status ?? ''] ?? ['label' => $trans
                                     <p class="mt-1 text-sm font-bold text-slate-900">
                                         Rp{{ number_format((float) $fulfillment->shipping_cost, 0, ',', '.') }}
                                     </p>
+                                    @if((int) ($fulfillment->shipping_subsidy ?? 0) > 0)
+                                        <p class="mt-1 text-[10px] leading-4 text-slate-500">
+                                            Biteship Rp{{ number_format((float) ($fulfillment->original_shipping_cost ?? $fulfillment->shipping_cost), 0, ',', '.') }}
+                                            · Subsidi Rp{{ number_format((float) $fulfillment->shipping_subsidy, 0, ',', '.') }}
+                                        </p>
+                                    @endif
                                 </div>
                                 <div class="rounded-xl border border-slate-300 bg-white p-3">
                                     @if($fulfillment->shipping_method === 'Kurir')
@@ -1036,10 +1048,29 @@ $currentStatus = $statusMap[$latestHistory?->status ?? ''] ?? ['label' => $trans
 
             <div class="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
                 <h2 class="mb-3 sm:mb-4 font-bold text-slate-900 text-sm sm:text-base">Ringkasan</h2>
+                @php
+                    $originalShippingCost = (int) ($transaction->original_shipping_cost ?? $transaction->actual_shipping_cost ?? $transaction->shipping);
+                    $shippingSubsidy = (int) ($transaction->shipping_subsidy ?? 0);
+                    $shippingDiscountPercentage = (float) ($transaction->shipping_discount_percentage ?? 0);
+                @endphp
                 <div class="space-y-2.5 text-xs sm:text-sm">
                     <div class="flex justify-between gap-4"><span class="font-medium text-slate-500">Subtotal</span><span class="font-medium text-slate-900">Rp {{ number_format($transaction->subtotal,0,',','.') }}</span></div>
                     <div class="flex justify-between gap-4"><span class="font-medium text-slate-500">Diskon</span><span class="font-medium text-slate-900">Rp {{ number_format($transaction->discount,0,',','.') }}</span></div>
-                    <div class="flex justify-between gap-4"><span class="font-medium text-slate-500">Pengiriman</span><span class="font-medium text-slate-900">Rp {{ number_format($transaction->actual_shipping_cost ?? $transaction->shipping,0,',','.') }}</span></div>
+                    @if($shippingSubsidy > 0)
+                        <div class="flex justify-between gap-4"><span class="font-medium text-slate-500">Ongkos Kirim Biteship</span><span class="font-medium text-slate-900">Rp {{ number_format($originalShippingCost,0,',','.') }}</span></div>
+                        <div class="flex justify-between gap-4">
+                            <span class="font-medium text-slate-500">
+                                Subsidi Ongkir
+                                @if($shippingDiscountPercentage > 0)
+                                    ({{ rtrim(rtrim(number_format($shippingDiscountPercentage, 2, ',', '.'), '0'), ',') }}%)
+                                @endif
+                            </span>
+                            <span class="font-semibold text-emerald-600">-Rp {{ number_format($shippingSubsidy,0,',','.') }}</span>
+                        </div>
+                        <div class="flex justify-between gap-4"><span class="font-medium text-slate-500">Ongkir Dibayar Pelanggan</span><span class="font-medium text-slate-900">Rp {{ number_format($transaction->shipping,0,',','.') }}</span></div>
+                    @else
+                        <div class="flex justify-between gap-4"><span class="font-medium text-slate-500">Pengiriman</span><span class="font-medium text-slate-900">Rp {{ number_format($originalShippingCost,0,',','.') }}</span></div>
+                    @endif
                     <div class="border-t border-slate-100 pt-3 flex justify-between gap-4 text-sm sm:text-base font-bold"><span class="text-slate-900">Total</span><span class="text-[#AE7C18]">Rp {{ number_format($transaction->total,0,',','.') }}</span></div>
                 </div>
             </div>

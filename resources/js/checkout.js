@@ -437,6 +437,35 @@ document.addEventListener('DOMContentLoaded', function () {
         return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
     }
 
+    function formatPercentage(value) {
+        return Number(value || 0).toLocaleString('id-ID', {
+            maximumFractionDigits: 2
+        });
+    }
+
+    function setSelectedShippingCost(element, rate) {
+        const price = Number(rate?.price || 0);
+        const originalPrice = Number(rate?.original_price ?? price);
+
+        const wrapper = document.createElement('span');
+        wrapper.className = 'inline-flex flex-col items-end leading-tight';
+
+        const currentPrice = document.createElement('span');
+        currentPrice.className = 'font-semibold text-[#AE7C18]';
+        currentPrice.textContent = formatRupiah(price);
+        wrapper.appendChild(currentPrice);
+
+        if (originalPrice > price) {
+            const original = document.createElement('span');
+            original.className = 'text-[9px] font-normal text-gray-400 line-through sm:text-[10px]';
+            original.textContent = formatRupiah(originalPrice);
+            wrapper.appendChild(original);
+        }
+
+        element.replaceChildren(wrapper);
+        element.className = 'text-[10px] sm:text-xs';
+    }
+
     function addDays(dateString, days) {
         const date = new Date(`${dateString}T00:00:00`);
         date.setDate(date.getDate() + days);
@@ -456,12 +485,20 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateTotals() {
         let totalShipping = 0;
         let incompleteCourier = false;
+        let hasShippingDiscount = false;
 
         groups.forEach((group) => {
             if (group.cost === null) {
                 if (getShippingMethod(group) === 'Kurir') incompleteCourier = true;
             } else {
                 totalShipping += Number(group.cost);
+            }
+
+            if (
+                group.selectedRate &&
+                Number(group.selectedRate.original_price ?? 0) > Number(group.selectedRate.price ?? 0)
+            ) {
+                hasShippingDiscount = true;
             }
         });
 
@@ -473,7 +510,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (incompleteCourier) {
                 totalNote.textContent = 'Pilih kurir untuk melihat total';
             } else if (groups.every((group) => group.cost !== null)) {
-                totalNote.textContent = 'Termasuk seluruh ongkir';
+                totalNote.textContent = hasShippingDiscount
+                    ? 'Termasuk ongkir setelah diskon'
+                    : 'Termasuk seluruh ongkir';
             } else {
                 totalNote.textContent = 'Pilih metode pengiriman';
             }
@@ -968,15 +1007,13 @@ document.addEventListener('DOMContentLoaded', function () {
             ready.costElement.textContent = 'Termasuk ongkir gabungan';
             ready.costElement.className = 'text-[10px] text-gray-400 sm:text-xs';
 
-            preOrder.costElement.textContent = formatRupiah(price);
-            preOrder.costElement.className = 'text-[10px] font-semibold text-[#AE7C18] sm:text-xs';
+            setSelectedShippingCost(preOrder.costElement, rate);
         } else {
             group.selectedRate = rate;
             group.cost = price;
             group.courierCode.value = rate.courier_code || '';
             group.courierServiceCode.value = rate.service_code || '';
-            group.costElement.textContent = formatRupiah(price);
-            group.costElement.className = 'text-[10px] font-semibold text-[#AE7C18] sm:text-xs';
+            setSelectedShippingCost(group.costElement, rate);
         }
 
         group.ratesList.querySelectorAll('[data-shipping-rate]').forEach((element) => {
@@ -1064,12 +1101,36 @@ document.addEventListener('DOMContentLoaded', function () {
             serviceName.className = 'mt-0.5 text-[10px] font-medium text-gray-500 sm:text-xs';
             serviceName.textContent = rate.service_name || rate.service_code || 'Layanan';
             serviceContent.append(courierName, serviceName);
+
+            const ratePrice = Number(rate.price || 0);
+            const originalPrice = Number(rate.original_price ?? ratePrice);
+            const discountPercentage = Number(rate.discount_percentage || 0);
+
+            if (discountPercentage > 0 && originalPrice > ratePrice) {
+                const badge = document.createElement('span');
+                badge.className = 'mt-1 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-semibold text-emerald-700';
+                badge.textContent = `Diskon ${formatPercentage(discountPercentage)}%`;
+                serviceContent.appendChild(badge);
+            }
+
             serviceWrapper.append(logoWrapper, serviceContent);
 
+            const priceWrapper = document.createElement('div');
+            priceWrapper.className = 'shrink-0 text-right';
+
             const price = document.createElement('p');
-            price.className = 'shrink-0 text-xs font-bold text-[#AE7C18] sm:text-sm';
-            price.textContent = formatRupiah(rate.price);
-            topRow.append(serviceWrapper, price);
+            price.className = 'text-xs font-bold text-[#AE7C18] sm:text-sm';
+            price.textContent = formatRupiah(ratePrice);
+            priceWrapper.appendChild(price);
+
+            if (originalPrice > ratePrice) {
+                const originalPriceText = document.createElement('p');
+                originalPriceText.className = 'mt-0.5 text-[10px] text-gray-400 line-through sm:text-xs';
+                originalPriceText.textContent = formatRupiah(originalPrice);
+                priceWrapper.appendChild(originalPriceText);
+            }
+
+            topRow.append(serviceWrapper, priceWrapper);
 
             const bottomRow = document.createElement('div');
             bottomRow.className = 'mt-1.5 flex flex-wrap gap-x-3 text-[10px] text-gray-400 sm:text-xs';
@@ -1370,14 +1431,18 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (ready && ready.costElement) {
-            ready.costElement.textContent = combined
-                ? 'Termasuk ongkir gabungan'
-                : (ready.cost === null ? 'Pilih metode' : formatRupiah(ready.cost));
-            ready.costElement.className = combined
-                ? 'text-[10px] text-gray-400 sm:text-xs'
-                : (ready.cost === null
-                    ? 'text-[10px] text-gray-400 sm:text-xs'
-                    : 'text-[10px] font-semibold text-[#AE7C18] sm:text-xs');
+            if (combined) {
+                ready.costElement.textContent = 'Termasuk ongkir gabungan';
+                ready.costElement.className = 'text-[10px] text-gray-400 sm:text-xs';
+            } else if (ready.cost === null) {
+                ready.costElement.textContent = 'Pilih metode';
+                ready.costElement.className = 'text-[10px] text-gray-400 sm:text-xs';
+            } else if (ready.selectedRate) {
+                setSelectedShippingCost(ready.costElement, ready.selectedRate);
+            } else {
+                ready.costElement.textContent = formatRupiah(ready.cost);
+                ready.costElement.className = 'text-[10px] font-semibold text-[#AE7C18] sm:text-xs';
+            }
         }
     }
 

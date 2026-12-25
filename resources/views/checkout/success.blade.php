@@ -102,10 +102,29 @@
         <p class="mt-1">Kode pos tujuan diperbarui menjadi 70238. Tarif aktual J&T EZ adalah Rp 9.000. Selisih biaya ditanggung Eazywear dan tidak ada tagihan tambahan kepada pelanggan.</p>
     </div>
 @else
-    <div class="flex justify-between text-xs text-gray-600 sm:text-sm">
-        <span>Pengiriman</span>
-        <span>Rp {{ number_format($transaction->shipping, 0, ',', '.') }}</span>
-    </div>
+    @if((int) ($transaction->shipping_subsidy ?? 0) > 0)
+        <div class="flex justify-between gap-4 text-xs text-gray-600 sm:text-sm">
+            <span>Pengiriman</span>
+            <span class="text-right">
+                <span class="block font-semibold text-slate-900">Rp {{ number_format($transaction->shipping, 0, ',', '.') }}</span>
+                <span class="block text-[10px] text-gray-400 line-through">Rp {{ number_format($transaction->original_shipping_cost ?? $transaction->actual_shipping_cost ?? $transaction->shipping, 0, ',', '.') }}</span>
+            </span>
+        </div>
+        <div class="flex justify-between text-xs text-emerald-600 sm:text-sm">
+            <span>
+                Diskon Ongkir
+                @if((float) ($transaction->shipping_discount_percentage ?? 0) > 0)
+                    ({{ rtrim(rtrim(number_format((float) $transaction->shipping_discount_percentage, 2, ',', '.'), '0'), ',') }}%)
+                @endif
+            </span>
+            <span class="font-semibold">-Rp {{ number_format($transaction->shipping_subsidy, 0, ',', '.') }}</span>
+        </div>
+    @else
+        <div class="flex justify-between text-xs text-gray-600 sm:text-sm">
+            <span>Pengiriman</span>
+            <span>Rp {{ number_format($transaction->shipping, 0, ',', '.') }}</span>
+        </div>
+    @endif
 @endif
                             <div class="flex justify-between text-xs text-gray-600 sm:text-sm">
                                 <span>Metode Pembayaran</span>

@@ -329,6 +329,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
         Route::get('/transactions/{invoice}/excel', [TransactionController::class, 'exportInvoiceExcel'])->name('transactions.excel');
         Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])->middleware('role:super_admin,management')->name('transactions.show');
         Route::put('/transactions/hidden-statuses', [TransactionController::class, 'updateHiddenStatuses'])->name('transactions.hidden-statuses.update');
+        Route::put('/transactions/shipping-discount', [TransactionController::class, 'updateShippingDiscount'])->name('transactions.shipping-discount.update');
     });
 
     Route::middleware('role:super_admin,management,production,reports')->group(function () {
